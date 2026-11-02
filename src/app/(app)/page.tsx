@@ -50,7 +50,8 @@ export default function TopPage() {
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
+    // 最大幅はページごとに決める（シェル側では制限しない）
+    <div className="mx-auto flex w-full max-w-[1260px] flex-col gap-2.5">
       <ThankYouMessages />
       <SearchConditions onSearch={handleSearch} />
       <SearchResults
