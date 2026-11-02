@@ -10,14 +10,17 @@ export function SearchField({
   children,
   className,
   labelClassName = "text-xs",
+  gapClassName = "gap-2.5",
 }: {
   label: string;
   children: ReactNode;
   className?: string;
   labelClassName?: string;
+  /** ラベルと入力欄の間隔（cn はクラスを上書きしないため別指定にする） */
+  gapClassName?: string;
 }) {
   return (
-    <label className={cn("flex flex-col gap-2.5", className)}>
+    <label className={cn("flex flex-col", gapClassName, className)}>
       <span className={labelClassName}>{label}</span>
       {children}
     </label>

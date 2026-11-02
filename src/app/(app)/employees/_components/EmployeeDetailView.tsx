@@ -1,0 +1,222 @@
+/* eslint-disable @next/next/no-img-element */
+
+import Link from "next/link";
+import type { EmployeeDetail, EmployeeExperience } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { DetailSection } from "./DetailSection";
+import { ThankYouPanel } from "./ThankYouPanel";
+
+/** 値が無ければ「-」（実APIは未設定を空文字で返すことがある） */
+function orDash(value: string | null | undefined): string {
+  return value && value.trim() !== "" ? value : "-";
+}
+
+/** "2024-01-01" → "2024年1月" */
+function formatYearMonth(date: string): string {
+  const [y, m] = date.split("-");
+  return `${y}年${Number(m)}月`;
+}
+
+function formatPeriod({ startDate, endDate }: EmployeeExperience): string {
+  if (!startDate) return "";
+  return `${formatYearMonth(startDate)}～${endDate ? formatYearMonth(endDate) : "現在"}`;
+}
+
+/**
+ * 社員情報詳細の本体（Figma「06-01 社員情報詳細」右側 / スマホ版）。
+ * 置かれる幅（2ペインの右側か、1ペインか）で配置が変わるため、ビューポートではなく
+ * コンテナクエリ（@container）でレイアウトを切り替える。スマホ版の開閉はビューポート（md）基準。
+ */
+export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
+  const name = `${employee.lastName} ${employee.firstName}`;
+  const seat = employee.seat ?? null;
+  // 「業務経験」は経験ごとの役割、「過去プロジェクト」はプロジェクト名と期間（APIに別項目が無いため）
+  const roles = [
+    ...new Set(employee.experiences.map((x) => x.roleDescription?.trim()).filter(Boolean)),
+  ] as string[];
+
+  const rows: Array<{ label: string; value: React.ReactNode }> = [
+    { label: "部署", value: orDash(employee.department) },
+    { label: "拠点", value: orDash(employee.location) },
+    { label: "趣味", value: orDash(employee.hobbyInfo) },
+    {
+      label: "座席",
+      value: seat ? (
+        <span className="inline-flex flex-col items-end">
+          <span className="self-start">
+            {employee.location ? `${employee.location} ` : ""}
+            {seat.floor} / {seat.seatCode}
+          </span>
+          <Link
+            href={`/floor-map?employeeId=${employee.id}`}
+            className="flex items-center gap-[5px] border-b border-black text-sm leading-tight @4xl:text-base"
+          >
+            座席表を見る
+            <img
+              src="/images/icons/external-link.svg"
+              alt=""
+              width={16}
+              height={16}
+              className="size-3.5 @4xl:size-4"
+            />
+          </Link>
+        </span>
+      ) : (
+        "-"
+      ),
+    },
+    { label: "社内メール", value: <span className="break-all">{orDash(employee.email)}</span> },
+  ];
+
+  return (
+    <div className="@container">
+      {/* プロフィール + ありがとうメッセージ。広い幅では1枚のカードにまとめる */}
+      <div className="grid gap-2.5 md:gap-[22px] @5xl:grid-cols-[minmax(0,1fr)_280px] @5xl:gap-5 @5xl:rounded-lg @5xl:border @5xl:border-input @5xl:bg-card @5xl:p-2.5 @5xl:shadow-card">
+        <div className="rounded-lg border border-input bg-card md:shadow-card @5xl:rounded-none @5xl:border-0 @5xl:shadow-none">
+          {/* スマホ */}
+          <div className="md:hidden">
+            <div className="flex items-start gap-[26px] px-[17px] pt-[9px] pb-[21px]">
+              <Photo src={employee.photoUrl} name={name} className="size-20" />
+              <div className="min-w-0 pt-2">
+                <p className="text-2xl">{name}</p>
+                <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-[72px]">
+                  <dt>社員ID</dt>
+                  <dd>{employee.employeeId}</dd>
+                </dl>
+              </div>
+            </div>
+            <dl className="grid grid-cols-[136px_minmax(0,1fr)] gap-y-4 border-t border-input px-6 pt-[22px] pb-[18px]">
+              {rows.map((r) => (
+                <InfoRow key={r.label} label={r.label} value={r.value} />
+              ))}
+            </dl>
+          </div>
+
+          {/* PC・タブレット */}
+          <div className="hidden gap-6 p-4 md:flex @4xl:gap-10 @5xl:px-1 @5xl:py-[19px]">
+            <Photo
+              src={employee.photoUrl}
+              name={name}
+              className="h-[180px] w-[150px] text-xl @4xl:h-[280px] @4xl:w-[230px] @4xl:text-2xl"
+            />
+            <dl className="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] content-start gap-y-3 text-base @4xl:-mt-1.5 @4xl:grid-cols-[193px_minmax(0,1fr)] @4xl:gap-y-[21px] @4xl:text-xl">
+              <dd className="col-span-2 text-xl @4xl:text-2xl">{name}</dd>
+              <InfoRow label="社員ID" value={employee.employeeId} />
+              {rows.map((r) => (
+                <InfoRow key={r.label} label={r.label} value={r.value} />
+              ))}
+            </dl>
+          </div>
+        </div>
+
+        <ThankYouPanel
+          receiverId={employee.id}
+          className="md:shadow-card @5xl:h-[320px] @5xl:shadow-none"
+        />
+      </div>
+
+      {/* スキル・資格・業務経験 / 過去プロジェクト・自己PR（スマホは業務経験を資格より先に並べる） */}
+      <div className="mt-2.5 flex flex-col gap-2.5 md:mt-[22px] md:grid md:gap-x-8 md:gap-y-[22px] @2xl:grid-cols-2 @4xl:grid-cols-6">
+        <DetailSection
+          title="スキル"
+          summary={`${employee.skills.length}件のスキル`}
+          className="@4xl:col-span-2"
+        >
+          {employee.skills.length === 0 ? (
+            "-"
+          ) : (
+            <ul className="grid grid-cols-3 gap-x-4 gap-y-2.5 md:grid-cols-3 md:gap-x-[30px] md:gap-y-5">
+              {employee.skills.map((s) => (
+                <li
+                  key={s}
+                  title={s}
+                  className="truncate rounded-[5px] bg-skill-bg px-1 py-1.5 text-center text-xs font-bold text-skill-text md:text-base"
+                >
+                  {s}
+                </li>
+              ))}
+            </ul>
+          )}
+        </DetailSection>
+        <DetailSection
+          title="資格"
+          summary={`${employee.credentials.length}件の資格`}
+          className="order-3 md:order-none @4xl:col-span-2"
+        >
+          <BulletList items={employee.credentials} />
+        </DetailSection>
+        <DetailSection
+          title="業務経験"
+          summary={`${roles.length}件の業務経験`}
+          className="order-2 md:order-none @4xl:col-span-2"
+        >
+          <BulletList items={roles} />
+        </DetailSection>
+        <DetailSection
+          title="過去プロジェクト"
+          summary={`${employee.experiences.length}件のプロジェクト`}
+          className="order-4 md:order-none @4xl:col-span-3"
+        >
+          {employee.experiences.length === 0 ? (
+            "-"
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {employee.experiences.map((x, i) => (
+                <li key={`${x.projectName}-${i}`}>
+                  <p>・{x.projectName}</p>
+                  <p className="pl-[1em] text-[10px] md:text-xs">{formatPeriod(x)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DetailSection>
+        <DetailSection title="自己PR" className="order-5 md:order-none @4xl:col-span-3">
+          <p className="whitespace-pre-wrap">{orDash(employee.selfPR)}</p>
+        </DetailSection>
+      </div>
+    </div>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd className="min-w-0">{value}</dd>
+    </>
+  );
+}
+
+function BulletList({ items }: { items: string[] }) {
+  if (items.length === 0) return <>-</>;
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item}>・{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** 顔写真。未登録のときは枠だけ表示する（Figmaの「顔写真」枠） */
+function Photo({ src, name, className }: { src: string | null; name: string; className?: string }) {
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={`${name}の顔写真`}
+        className={cn("shrink-0 rounded-lg border border-input object-cover", className)}
+      />
+    );
+  }
+  return (
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-lg border border-input text-muted-foreground",
+        className
+      )}
+    >
+      写真なし
+    </div>
+  );
+}
