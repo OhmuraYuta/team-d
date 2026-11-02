@@ -41,10 +41,10 @@ export default function EmployeeDetailPage() {
   }, [id]);
 
   return (
-    <div>
+    <div className="xl:flex xl:min-h-0 xl:flex-1 xl:flex-col">
       <Link
         href="/employees"
-        className="mb-2.5 inline-flex items-center gap-3 text-base md:mb-[15px]"
+        className="mb-2.5 inline-flex shrink-0 items-center gap-3 self-start text-base md:mb-[15px]"
       >
         <img src="/images/icons/back.svg" alt="" width={6} height={11} />
         社員情報詳細

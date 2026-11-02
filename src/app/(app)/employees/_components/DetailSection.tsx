@@ -54,7 +54,7 @@ export function DetailSection({
   return (
     <section
       className={cn(
-        "rounded-lg border border-input bg-card p-[9px] md:min-h-[275px] md:shadow-card",
+        "rounded-lg border border-input bg-card p-[9px] md:min-h-[275px] md:shadow-card xl:flex xl:min-h-0 xl:flex-col",
         open && "min-h-[180px]",
         className
       )}
@@ -64,7 +64,12 @@ export function DetailSection({
         {!open && summary && <span className="text-xs md:hidden">{summary}</span>}
         <AccordionToggle open={open} onToggle={() => setOpen((v) => !v)} label={title} />
       </div>
-      <div className={cn("mt-1.5 text-sm md:mt-5 md:text-base", !open && "hidden md:block")}>
+      <div
+        className={cn(
+          "mt-1.5 text-sm md:mt-5 md:text-base xl:min-h-0 xl:flex-1 xl:overflow-y-auto",
+          !open && "hidden md:block"
+        )}
+      >
         {children}
       </div>
     </section>

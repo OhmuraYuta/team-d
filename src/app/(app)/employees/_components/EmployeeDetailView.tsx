@@ -26,6 +26,8 @@ function formatPeriod({ startDate, endDate }: EmployeeExperience): string {
  * 社員情報詳細の本体（Figma「06-01 社員情報詳細」右側 / スマホ版）。
  * 置かれる幅（2ペインの右側か、1ペインか）で配置が変わるため、ビューポートではなく
  * コンテナクエリ（@container）でレイアウトを切り替える。スマホ版の開閉はビューポート（md）基準。
+ * PC（xl以上）は右ペインの高さに収め、下段のカードが残りの高さを分け合う。
+ * 高さが足りないときはカードを潰さず（最低160px）、右ペイン全体をスクロールさせる。
  */
 export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
   const name = `${employee.lastName} ${employee.firstName}`;
@@ -43,14 +45,14 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
     {
       label: "座席",
       value: seat ? (
-        <span className="inline-flex flex-col items-end">
+        <span className="inline-flex flex-col items-end @4xl:relative">
           <span className="self-start">
             {employee.location ? `${employee.location} ` : ""}
             {seat.floor} / {seat.seatCode}
           </span>
           <Link
             href={`/floor-map?employeeId=${employee.id}`}
-            className="flex items-center gap-[5px] border-b border-black text-sm leading-tight @4xl:text-base"
+            className="flex items-center gap-[5px] border-b border-black text-sm leading-tight @4xl:absolute @4xl:top-full @4xl:right-0 @4xl:text-base @4xl:whitespace-nowrap"
           >
             座席表を見る
             <img
@@ -70,9 +72,9 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
   ];
 
   return (
-    <div className="@container">
+    <div className="@container xl:-mx-1 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:overflow-y-auto xl:px-1 xl:pb-1.5">
       {/* プロフィール + ありがとうメッセージ。広い幅では1枚のカードにまとめる */}
-      <div className="grid gap-2.5 md:gap-[22px] @5xl:grid-cols-[minmax(0,1fr)_280px] @5xl:gap-5 @5xl:rounded-lg @5xl:border @5xl:border-input @5xl:bg-card @5xl:p-2.5 @5xl:shadow-card">
+      <div className="grid shrink-0 gap-2.5 md:gap-[22px] @3xl:grid-cols-[minmax(0,1fr)_280px] @3xl:gap-5 @5xl:rounded-lg @5xl:border @5xl:border-input @5xl:bg-card @5xl:p-2.5 @5xl:shadow-card">
         <div className="rounded-lg border border-input bg-card md:shadow-card @5xl:rounded-none @5xl:border-0 @5xl:shadow-none">
           {/* スマホ */}
           <div className="md:hidden">
@@ -100,7 +102,7 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
               name={name}
               className="h-[180px] w-[150px] text-xl @4xl:h-[280px] @4xl:w-[230px] @4xl:text-2xl"
             />
-            <dl className="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] content-start gap-y-3 text-base @4xl:-mt-1.5 @4xl:grid-cols-[193px_minmax(0,1fr)] @4xl:gap-y-[21px] @4xl:text-xl">
+            <dl className="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] content-start gap-y-3 text-base @4xl:-mt-1.5 @4xl:grid-cols-[193px_minmax(0,1fr)] @4xl:gap-y-5 @4xl:text-xl @4xl:leading-[1.2]">
               <dd className="col-span-2 text-xl @4xl:text-2xl">{name}</dd>
               <InfoRow label="社員ID" value={employee.employeeId} />
               {rows.map((r) => (
@@ -117,16 +119,16 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
       </div>
 
       {/* スキル・資格・業務経験 / 過去プロジェクト・自己PR（スマホは業務経験を資格より先に並べる） */}
-      <div className="mt-2.5 flex flex-col gap-2.5 md:mt-[22px] md:grid md:gap-x-8 md:gap-y-[22px] @2xl:grid-cols-2 @4xl:grid-cols-6">
+      <div className="mt-2.5 flex flex-col gap-2.5 md:mt-[22px] md:grid md:gap-x-8 md:gap-y-[22px] xl:flex-1 xl:auto-rows-[minmax(160px,1fr)] @2xl:grid-cols-2 @3xl:grid-cols-6">
         <DetailSection
           title="スキル"
           summary={`${employee.skills.length}件のスキル`}
-          className="@4xl:col-span-2"
+          className="@3xl:col-span-2"
         >
           {employee.skills.length === 0 ? (
             "-"
           ) : (
-            <ul className="grid grid-cols-3 gap-x-4 gap-y-2.5 md:grid-cols-3 md:gap-x-[30px] md:gap-y-5">
+            <ul className="grid grid-cols-3 gap-x-4 gap-y-2.5 md:grid-cols-[repeat(auto-fill,minmax(96px,1fr))] md:gap-x-[30px] md:gap-y-5">
               {employee.skills.map((s) => (
                 <li
                   key={s}
@@ -142,21 +144,21 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
         <DetailSection
           title="資格"
           summary={`${employee.credentials.length}件の資格`}
-          className="order-3 md:order-none @4xl:col-span-2"
+          className="order-3 md:order-none @3xl:col-span-2"
         >
           <BulletList items={employee.credentials} />
         </DetailSection>
         <DetailSection
           title="業務経験"
           summary={`${roles.length}件の業務経験`}
-          className="order-2 md:order-none @4xl:col-span-2"
+          className="order-2 md:order-none @3xl:col-span-2"
         >
           <BulletList items={roles} />
         </DetailSection>
         <DetailSection
           title="過去プロジェクト"
           summary={`${employee.experiences.length}件のプロジェクト`}
-          className="order-4 md:order-none @4xl:col-span-3"
+          className="order-4 md:order-none @3xl:col-span-3"
         >
           {employee.experiences.length === 0 ? (
             "-"
@@ -171,7 +173,7 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
             </ul>
           )}
         </DetailSection>
-        <DetailSection title="自己PR" className="order-5 md:order-none @4xl:col-span-3">
+        <DetailSection title="自己PR" className="order-5 md:order-none @3xl:col-span-3">
           <p className="whitespace-pre-wrap">{orDash(employee.selfPR)}</p>
         </DetailSection>
       </div>

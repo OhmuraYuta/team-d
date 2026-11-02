@@ -76,6 +76,7 @@ export function EmployeeSearchPanel({ selectedId }: { selectedId: string | null 
     e.preventDefault();
     setPage(1);
     setParams(toSearchParams(form));
+    setExpanded(false); // 条件を閉じて結果を見せる
   };
 
   const handleClear = () => {
@@ -111,10 +112,15 @@ export function EmployeeSearchPanel({ selectedId }: { selectedId: string | null 
   );
 
   return (
-    <section>
-      <h2 className="mb-2.5 text-base">社員検索</h2>
-      <div className="overflow-hidden rounded-lg border border-input bg-card shadow-card">
-        <form onSubmit={handleSubmit} className="px-6 pt-5 pb-[22px]">
+    <section className="xl:flex xl:h-full xl:flex-col">
+      <h2 className="mb-2.5 shrink-0 text-base">社員検索</h2>
+      <div
+        className={cn(
+          "overflow-hidden rounded-lg border border-input bg-card shadow-card xl:flex xl:min-h-0 xl:flex-1 xl:flex-col",
+          expanded && "xl:overflow-y-auto"
+        )}
+      >
+        <form onSubmit={handleSubmit} className="shrink-0 px-6 pt-5 pb-[22px]">
           <div className="grid grid-cols-2 gap-x-10 gap-y-4.5">
             {text("lastName", "姓", "例) 山田")}
             {text("firstName", "名", "例) 太郎")}
@@ -160,76 +166,83 @@ export function EmployeeSearchPanel({ selectedId }: { selectedId: string | null 
           </div>
         </form>
 
-        {/* 検索結果（列が多いため横スクロール。Figma準拠） */}
-        <div className="overflow-x-auto border-t border-input">
-          <table className="w-max min-w-full border-collapse">
-            <thead>
-              <tr className="h-[45px] border-b border-input bg-skill-bg text-left text-sm">
-                <Th className="w-[90px] pl-[18px]">社員ID</Th>
-                <Th className="w-[150px]">氏名</Th>
-                <Th className="w-[120px]">部署</Th>
-                <Th className="w-[80px]">役職</Th>
-                <Th className="w-[100px]">拠点</Th>
-                <Th className="w-[330px]">主なスキル</Th>
-                <Th className="w-[230px] pr-[18px]">資格</Th>
-              </tr>
-            </thead>
-            {!loading && (
-              <tbody>
-                {rows.map((e) => (
-                  <tr
-                    key={e.id}
-                    onClick={() => router.push(`/employees/${e.id}`)}
-                    aria-current={e.id === selectedId ? "page" : undefined}
-                    className={cn(
-                      "h-[60px] cursor-pointer border-b border-input text-xs hover:bg-muted",
-                      e.id === selectedId && "bg-skill-bg/60"
-                    )}
-                  >
-                    <Td className="pl-[18px]">{e.employeeId}</Td>
-                    <Td>
-                      <Link
-                        href={`/employees/${e.id}`}
-                        onClick={(ev) => ev.stopPropagation()}
-                        className="flex items-center gap-[5px] hover:underline"
-                      >
-                        <span
-                          className="h-[43px] w-[50px] shrink-0 rounded-[5px] bg-[#d9d9d9]"
-                          aria-hidden
-                        />
-                        <span className="whitespace-nowrap">
-                          {e.lastName}　{e.firstName}
-                        </span>
-                      </Link>
-                    </Td>
-                    <Td className="text-[10px] whitespace-pre-line">{e.department || "-"}</Td>
-                    <Td>{e.position || "-"}</Td>
-                    <Td>{e.location || "-"}</Td>
-                    <Td>
-                      <SkillTags skills={e.skills} />
-                    </Td>
-                    <Td className="pr-[18px] text-[10px] leading-relaxed">
-                      {(e.credentials ?? []).length === 0
-                        ? "-"
-                        : (e.credentials ?? []).map((c) => <div key={c}>{c}</div>)}
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            )}
-          </table>
-        </div>
-        {loading ? (
-          <LoadingOverlay label="検索中" />
-        ) : rows.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-muted-foreground">
-            条件に一致する社員が見つかりませんでした。
-          </p>
-        ) : null}
+        {/* 検索結果。条件を開いている間はフォームだけを表示する（Figma 06-01-02）。
+            PCは一覧部分だけを縦スクロール、列が多いため横スクロールも可 */}
+        {!expanded && (
+          <>
+            <div className="border-t border-input xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
+              <div className="overflow-x-auto">
+                <table className="w-max min-w-full border-collapse">
+                  <thead>
+                    <tr className="h-[45px] border-b border-input bg-skill-bg text-left text-sm">
+                      <Th className="w-[90px] pl-[18px]">社員ID</Th>
+                      <Th className="w-[150px]">氏名</Th>
+                      <Th className="w-[120px]">部署</Th>
+                      <Th className="w-[80px]">役職</Th>
+                      <Th className="w-[100px]">拠点</Th>
+                      <Th className="w-[330px]">主なスキル</Th>
+                      <Th className="w-[230px] pr-[18px]">資格</Th>
+                    </tr>
+                  </thead>
+                  {!loading && (
+                    <tbody>
+                      {rows.map((e) => (
+                        <tr
+                          key={e.id}
+                          onClick={() => router.push(`/employees/${e.id}`)}
+                          aria-current={e.id === selectedId ? "page" : undefined}
+                          className={cn(
+                            "h-[60px] cursor-pointer border-b border-input text-xs hover:bg-muted",
+                            e.id === selectedId && "bg-skill-bg/60"
+                          )}
+                        >
+                          <Td className="pl-[18px]">{e.employeeId}</Td>
+                          <Td>
+                            <Link
+                              href={`/employees/${e.id}`}
+                              onClick={(ev) => ev.stopPropagation()}
+                              className="flex items-center gap-[5px] hover:underline"
+                            >
+                              <span
+                                className="h-[43px] w-[50px] shrink-0 rounded-[5px] bg-[#d9d9d9]"
+                                aria-hidden
+                              />
+                              <span className="whitespace-nowrap">
+                                {e.lastName}　{e.firstName}
+                              </span>
+                            </Link>
+                          </Td>
+                          <Td className="text-[10px] whitespace-pre-line">{e.department || "-"}</Td>
+                          <Td>{e.position || "-"}</Td>
+                          <Td>{e.location || "-"}</Td>
+                          <Td>
+                            <SkillTags skills={e.skills} />
+                          </Td>
+                          <Td className="pr-[18px] text-[10px] leading-relaxed">
+                            {(e.credentials ?? []).length === 0
+                              ? "-"
+                              : (e.credentials ?? []).map((c) => <div key={c}>{c}</div>)}
+                          </Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  )}
+                </table>
+              </div>
+              {loading ? (
+                <LoadingOverlay label="検索中" />
+              ) : rows.length === 0 ? (
+                <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+                  条件に一致する社員が見つかりませんでした。
+                </p>
+              ) : null}
+            </div>
 
-        <div className="flex h-[45px] items-center justify-center">
-          <Pagination page={page} totalPages={totalPages} onChange={setPage} />
-        </div>
+            <div className="flex h-[45px] shrink-0 items-center justify-center">
+              <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

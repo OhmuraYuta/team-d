@@ -16,14 +16,16 @@ export default function EmployeesLayout({ children }: { children: ReactNode }) {
   const selectedId = useSelectedLayoutSegment();
 
   return (
-    <div className="xl:grid xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[450px_minmax(0,1fr)]">
-      <div className={cn("xl:pr-4", selectedId && "hidden xl:block")}>
+    // PCはブラウザの高さに収め（ヘッダー51px + 上下余白48px を除く）、ページ自体はスクロールさせない。
+    // 高さが低すぎる画面では潰れないよう min-h で止め、ページスクロールに戻す。
+    <div className="xl:grid xl:h-[calc(100dvh-99px)] xl:min-h-[640px] xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[450px_minmax(0,1fr)]">
+      <div className={cn("xl:min-h-0 xl:pr-4", selectedId && "hidden xl:block")}>
         <EmployeeSearchPanel selectedId={selectedId} />
       </div>
       <div
         className={cn(
-          "min-w-0 xl:border-l xl:border-input xl:pl-[15px]",
-          !selectedId && "hidden xl:block"
+          "min-w-0 xl:flex xl:min-h-0 xl:flex-col xl:border-l xl:border-input xl:pl-[15px]",
+          !selectedId && "hidden xl:flex"
         )}
       >
         {children}
