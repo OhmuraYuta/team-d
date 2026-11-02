@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getDepartments, getLocations, getPositions } from "@/lib/api";
-import type { EmployeeSearchParams, MasterItem } from "@/lib/types";
+import { useState } from "react";
+import type { EmployeeSearchParams } from "@/lib/types";
 import { Button } from "@/components/ui";
+import {
+  EMPTY_SEARCH_FORM,
+  SearchField as Field,
+  SearchSelect as Select,
+  SearchTextInput as TextInput,
+  toSearchParams,
+  useSearchMasters,
+  type SearchFormState,
+} from "@/components/employee-search";
 import { cn } from "@/lib/utils";
 
 interface SearchConditionsProps {
@@ -29,65 +37,24 @@ const W = {
 /** 1行分のレイアウト。スマホは1列、タブレットは2列、PCは幅比率つきの横並び */
 const ROW = "grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:flex lg:flex-wrap";
 
-/** フォームの初期値（空文字 = 条件なし） */
-const EMPTY = {
-  lastName: "",
-  firstName: "",
-  employeeId: "",
-  departmentId: "",
-  locationId: "",
-  positionId: "",
-  email: "",
-  experience: "",
-  project: "",
-  skill: "",
-  credential: "",
-  hobby: "",
-};
-
-type FormState = typeof EMPTY;
-
 /**
  * 検索条件フォーム（Figmaデザイン準拠、折りたたみ可能）。
  * 部署・拠点・役職はマスタAPIから選択肢を取得する。
  */
 export function SearchConditions({ onSearch }: SearchConditionsProps) {
   const [open, setOpen] = useState(true);
-  const [form, setForm] = useState<FormState>(EMPTY);
-  const [departments, setDepartments] = useState<MasterItem[]>([]);
-  const [locations, setLocations] = useState<MasterItem[]>([]);
-  const [positions, setPositions] = useState<MasterItem[]>([]);
+  const [form, setForm] = useState<SearchFormState>(EMPTY_SEARCH_FORM);
+  const { departments, locations, positions } = useSearchMasters();
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([getDepartments(), getLocations(), getPositions()])
-      .then(([d, l, p]) => {
-        if (!active) return;
-        setDepartments(d);
-        setLocations(l);
-        setPositions(p);
-      })
-      .catch(() => {
-        /* 選択肢が取れなくてもフォーム自体は使えるようにする */
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const update = (key: keyof FormState, value: string) =>
+  const update = (key: keyof SearchFormState, value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const handleSearch = () => {
-    // 空文字は条件から除外して送る
-    const params: EmployeeSearchParams = Object.fromEntries(
-      Object.entries(form).filter(([, v]) => v !== "")
-    );
-    onSearch(params);
+    onSearch(toSearchParams(form));
   };
 
   const handleClear = () => {
-    setForm(EMPTY);
+    setForm(EMPTY_SEARCH_FORM);
     onSearch({});
   };
 
@@ -229,67 +196,5 @@ export function SearchConditions({ onSearch }: SearchConditionsProps) {
         </div>
       )}
     </section>
-  );
-}
-
-function Field({
-  label,
-  children,
-  className,
-}: {
-  label: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <label className={cn("flex flex-col gap-2.5", className)}>
-      <span className="text-xs">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function TextInput({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-}) {
-  return (
-    <input
-      type="text"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      className="w-full rounded-lg border border-input px-2.5 py-2.5 text-[10px] placeholder:text-black/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    />
-  );
-}
-
-function Select({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: MasterItem[];
-}) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2.5 text-[10px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <option value="">選択してください</option>
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.name}
-        </option>
-      ))}
-    </select>
   );
 }
