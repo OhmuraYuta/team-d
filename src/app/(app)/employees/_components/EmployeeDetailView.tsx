@@ -37,6 +37,7 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
 
   const rows: Array<{ label: string; value: React.ReactNode }> = [
     { label: "部署", value: orDash(employee.department) },
+    { label: "役職", value: orDash(employee.position) },
     { label: "拠点", value: orDash(employee.location) },
     { label: "趣味", value: orDash(employee.hobbyInfo) },
     {
