@@ -64,17 +64,29 @@ export function SearchSelect({
   className?: string;
 }) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={cn(control, "bg-transparent", className)}
-    >
-      <option value="">選択してください</option>
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.name}
-        </option>
-      ))}
-    </select>
+    // ブラウザ標準の矢印は幅を取り、狭い欄で文字が欠けるため使わない。
+    // 代わりに Figma 書き出しの CaretDown を右端に重ね、その分だけ右の余白を確保する。
+    <span className="relative block">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(control, "appearance-none bg-transparent pr-6", className)}
+      >
+        <option value="">選択してください</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/icons/caret-down.svg"
+        alt=""
+        width={10}
+        height={10}
+        className="pointer-events-none absolute top-1/2 right-2.5 size-2.5 -translate-y-1/2"
+      />
+    </span>
   );
 }

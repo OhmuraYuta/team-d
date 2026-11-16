@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 const LIMIT = 10;
 
 /** パネル内の入力部品の文字サイズ（Figma: ラベル16px / 入力12px） */
-const fieldProps = { labelClassName: "text-base", gapClassName: "gap-0.5" };
+const fieldProps = { labelClassName: "text-base leading-5", gapClassName: "gap-0.5" };
 const inputClass = "text-xs";
 
 /**
@@ -106,7 +106,7 @@ export function EmployeeSearchPanel({ selectedId }: { selectedId: string | null 
         value={form[key]}
         onChange={(v) => update(key, v)}
         options={options}
-        className={cn(inputClass, !form[key] && "text-black/50")}
+        className={inputClass}
       />
     </SearchField>
   );
@@ -114,55 +114,69 @@ export function EmployeeSearchPanel({ selectedId }: { selectedId: string | null 
   return (
     <section className="xl:flex xl:h-full xl:flex-col">
       <h2 className="mb-2.5 shrink-0 text-base">社員検索</h2>
-      <div
-        className={cn(
-          "overflow-hidden rounded-lg border border-input bg-card shadow-card xl:flex xl:min-h-0 xl:flex-1 xl:flex-col",
-          expanded && "xl:overflow-y-auto"
-        )}
-      >
-        <form onSubmit={handleSubmit} className="shrink-0 px-6 pt-5 pb-[22px]">
-          <div className="grid grid-cols-2 gap-x-10 gap-y-4.5">
-            {text("lastName", "姓", "例) 山田")}
-            {text("firstName", "名", "例) 太郎")}
-            {expanded && (
-              <>
-                {text("employeeId", "社員ID", "例) E00000")}
-                {select("departmentId", "部署", departments)}
-                {select("locationId", "拠点", locations)}
-                {text("credential", "資格", "例) 基本情報技術者試験")}
-                {select("positionId", "役職", positions)}
-                {text("skill", "スキル", "例) Java、 Python")}
-                {text("email", "社内メール", "例) taro.yamaga@company.co.jp", true)}
-                {text("experience", "業務経験", "例) 要件定義、設計", true)}
-                {text("hobby", "趣味情報", "例) ランニング、旅行", true)}
-                {text("project", "過去担当プロジェクト", "例) 基幹システム刷新プロジェクト", true)}
-              </>
-            )}
+      <div className="overflow-hidden rounded-lg border border-input bg-card shadow-card xl:flex xl:min-h-0 xl:flex-1 xl:flex-col">
+        {/* 条件を開いている間は余白を詰めて画面内に収める。ボタンは入力欄のすぐ下に置き、
+            収まらない低い画面では入力欄だけが縮んでスクロールする（ボタンは常に見える） */}
+        <form
+          onSubmit={handleSubmit}
+          className={cn("flex shrink-0 flex-col", expanded && "xl:min-h-0 xl:flex-1")}
+        >
+          <div className={cn("px-6", expanded ? "pt-4 xl:min-h-0 xl:overflow-y-auto" : "pt-5")}>
+            <div
+              className={cn(
+                "grid grid-cols-2 gap-x-10 xl:gap-x-6 2xl:gap-x-10",
+                expanded ? "gap-y-2.5" : "gap-y-4.5"
+              )}
+            >
+              {text("lastName", "姓", "例) 山田")}
+              {text("firstName", "名", "例) 太郎")}
+              {expanded && (
+                <>
+                  {text("employeeId", "社員ID", "例) E00000")}
+                  {select("departmentId", "部署", departments)}
+                  {select("locationId", "拠点", locations)}
+                  {text("credential", "資格", "例) 基本情報技術者試験")}
+                  {select("positionId", "役職", positions)}
+                  {text("skill", "スキル", "例) Java、 Python")}
+                  {text("email", "社内メール", "例) taro.yamaga@company.co.jp", true)}
+                  {text("experience", "業務経験", "例) 要件定義、設計", true)}
+                  {text("hobby", "趣味情報", "例) ランニング、旅行", true)}
+                  {text(
+                    "project",
+                    "過去担当プロジェクト",
+                    "例) 基幹システム刷新プロジェクト",
+                    true
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-expanded={expanded}
-            className={cn(buttonClass, "relative mt-8 w-full")}
-          >
-            <img
-              src="/images/icons/chevron-down-white.svg"
-              alt=""
-              width={13}
-              height={8}
-              className={cn("absolute left-[18%] transition-transform", expanded && "rotate-180")}
-            />
-            {expanded ? "条件を閉じる" : "他の条件で絞り込む"}
-          </button>
+          <div className={cn("shrink-0 px-6", expanded ? "pt-4 pb-4" : "pb-[22px]")}>
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              className={cn(buttonClass, "relative w-full", !expanded && "mt-8")}
+            >
+              <img
+                src="/images/icons/chevron-down-white.svg"
+                alt=""
+                width={13}
+                height={8}
+                className={cn("absolute left-[18%] transition-transform", expanded && "rotate-180")}
+              />
+              {expanded ? "条件を閉じる" : "他の条件で絞り込む"}
+            </button>
 
-          <div className="mt-[34px] grid grid-cols-2 gap-x-10">
-            <button type="submit" className={buttonClass}>
-              検索
-            </button>
-            <button type="button" onClick={handleClear} className={buttonClass}>
-              クリア
-            </button>
+            <div className={cn("grid grid-cols-2 gap-x-10", expanded ? "mt-3" : "mt-[34px]")}>
+              <button type="submit" className={buttonClass}>
+                検索
+              </button>
+              <button type="button" onClick={handleClear} className={buttonClass}>
+                クリア
+              </button>
+            </div>
           </div>
         </form>
 
