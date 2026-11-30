@@ -1,4 +1,4 @@
-// 社員検索フォームの状態。トップ画面と社員検索パネルで共有する。
+// 社員検索フォームの状態。
 import type { EmployeeSearchParams } from "@/lib/types";
 
 /** フォームの初期値（空文字 = 条件なし） */

@@ -4,14 +4,12 @@ import { useState } from "react";
 import type { EmployeeSearchParams } from "@/lib/types";
 import { Button } from "@/components/ui";
 import {
-  EMPTY_SEARCH_FORM,
   SearchField as Field,
   SearchSelect as Select,
   SearchTextInput as TextInput,
-  toSearchParams,
-  useSearchMasters,
-  type SearchFormState,
-} from "@/components/employee-search";
+} from "./form-fields";
+import { EMPTY_SEARCH_FORM, toSearchParams, type SearchFormState } from "./search-form";
+import { useSearchMasters } from "./use-search-masters";
 import { cn } from "@/lib/utils";
 
 interface SearchConditionsProps {

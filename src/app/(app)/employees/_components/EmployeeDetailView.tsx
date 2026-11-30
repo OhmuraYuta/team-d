@@ -24,10 +24,10 @@ function formatPeriod({ startDate, endDate }: EmployeeExperience): string {
 
 /**
  * 社員情報詳細の本体（Figma「06-01 社員情報詳細」右側 / スマホ版）。
- * 置かれる幅（2ペインの右側か、1ペインか）で配置が変わるため、ビューポートではなく
- * コンテナクエリ（@container）でレイアウトを切り替える。スマホ版の開閉はビューポート（md）基準。
- * PC（xl以上）は右ペインの高さに収め、下段のカードが残りの高さを分け合う。
- * 高さが足りないときはカードを潰さず（最低160px）、右ペイン全体をスクロールさせる。
+ * 置かれる幅で配置が変わるため、ビューポートではなくコンテナクエリ（@container）で
+ * レイアウトを切り替える。スマホ版の開閉はビューポート（md）基準。
+ * PC（xl以上）は画面の高さに収め、下段のカードが残りの高さを分け合う。
+ * 高さが足りないときはカードを潰さず（最低160px）、詳細全体をスクロールさせる。
  */
 export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
   const name = `${employee.lastName} ${employee.firstName}`;

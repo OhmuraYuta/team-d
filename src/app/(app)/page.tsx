@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { searchEmployees } from "@/lib/api";
 import type { EmployeeSearchParams, EmployeeSummary } from "@/lib/types";
 import { ThankYouMessages } from "./_components/ThankYouMessages";
-import { SearchConditions } from "./_components/SearchConditions";
+import { SearchConditions } from "@/components/employee-search";
 import { SearchResults } from "./_components/SearchResults";
 
 /**
