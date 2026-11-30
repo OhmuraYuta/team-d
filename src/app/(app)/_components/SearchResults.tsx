@@ -38,13 +38,13 @@ export function SearchResults({
 
   return (
     <section className="rounded-lg border border-input bg-card shadow-card">
-      {/* スマホ: 件数の横に表示件数を並べ、ページ送りは下部のみ。PC: 右端に表示件数 + ページ送り */}
+      {/* 表示件数は右端に寄せる。スマホ: ページ送りは下部のみ。PC: 表示件数の右にページ送り */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4 lg:gap-x-[30px] lg:px-5">
         <div className="flex items-center gap-5">
           <h2 className="text-[15px]">検索結果</h2>
           <span className="text-xs text-black/50">{totalCount}件</span>
         </div>
-        <label className="flex items-center gap-1 text-xs lg:ml-auto">
+        <label className="ml-auto flex items-center gap-1 text-xs">
           表示件数：
           <select
             value={limit}
