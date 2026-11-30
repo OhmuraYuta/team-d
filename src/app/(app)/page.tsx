@@ -1,10 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { searchEmployees } from "@/lib/api";
 import type { EmployeeSearchParams, EmployeeSummary } from "@/lib/types";
 import { ThankYouMessages } from "./_components/ThankYouMessages";
-import { SearchConditions } from "@/components/employee-search";
+import {
+  LIMIT_OPTIONS,
+  SearchConditions,
+  readHomeSearch,
+  rememberHomeQuery,
+  toSearchForm,
+  writeHomeSearch,
+  type HomeSearchState,
+} from "@/components/employee-search";
 import { SearchResults } from "./_components/SearchResults";
 
 /**
@@ -12,59 +21,77 @@ import { SearchResults } from "./_components/SearchResults";
  * ありがとうメッセージ + 社員検索フォーム + 検索結果。
  */
 export default function TopPage() {
-  const [params, setParams] = useState<EmployeeSearchParams>({});
+  // useSearchParams を使うため Suspense で包む（Next.js の要件）
+  return (
+    <Suspense>
+      <TopPageContent />
+    </Suspense>
+  );
+}
+
+function TopPageContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  // 検索条件・ページ・表示件数はURLのクエリに持たせ、社員詳細から戻っても復元できるようにする
+  const queryString = useSearchParams().toString();
+  const search = useMemo(() => readHomeSearch(new URLSearchParams(queryString)), [queryString]);
+  // 入力欄に戻す値。ページ送り等では変えず、条件が変わったときだけ作り直す
+  const paramsQuery = writeHomeSearch({ params: search.params, page: 1, limit: LIMIT_OPTIONS[0] });
+  const formValues = useMemo(
+    () => toSearchForm(readHomeSearch(new URLSearchParams(paramsQuery)).params),
+    [paramsQuery]
+  );
+
   const [results, setResults] = useState<EmployeeSummary[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(6);
 
-  const runSearch = useCallback(
-    async (searchParams: EmployeeSearchParams, nextPage: number, nextLimit: number) => {
-      setLoading(true);
-      try {
-        const res = await searchEmployees({ ...searchParams, page: nextPage, limit: nextLimit });
-        setResults(res.results);
-        setTotalCount(res.totalCount);
-      } catch {
-        setResults([]);
-        setTotalCount(0);
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
+  const runSearch = useCallback(async ({ params, page, limit }: HomeSearchState) => {
+    setLoading(true);
+    try {
+      const res = await searchEmployees({ ...params, page, limit });
+      setResults(res.results);
+      setTotalCount(res.totalCount);
+    } catch {
+      setResults([]);
+      setTotalCount(0);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  // 初回表示 + 条件・ページ・表示件数の変更時に検索する。
+  // 初回表示 + URL（条件・ページ・表示件数）の変更時に検索する。
   // 外部（API）との同期なので effect が適切。runSearch 内の setLoading が
   // 同期的な setState と判定されるが、意図した取得処理のためルールを無効化する。
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void runSearch(params, page, limit);
-  }, [params, page, limit, runSearch]);
+    void runSearch(search);
+    rememberHomeQuery(queryString);
+  }, [search, queryString, runSearch]);
 
-  const handleSearch = (next: EmployeeSearchParams) => {
-    setPage(1); // 条件を変えたら1ページ目に戻す
-    setParams(next);
+  /** URLを書き換えて検索し直す（履歴は増やさない） */
+  const navigate = (next: HomeSearchState) => {
+    const query = writeHomeSearch(next);
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
+
+  const handleSearch = (params: EmployeeSearchParams) =>
+    // 条件を変えたら1ページ目に戻す
+    navigate({ ...search, params, page: 1 });
 
   return (
     // 最大幅はページごとに決める（シェル側では制限しない）
     <div className="mx-auto flex w-full max-w-[1260px] flex-col gap-2.5">
       <ThankYouMessages />
-      <SearchConditions onSearch={handleSearch} />
+      <SearchConditions onSearch={handleSearch} values={formValues} />
       <SearchResults
         results={results}
         totalCount={totalCount}
         loading={loading}
-        page={page}
-        limit={limit}
-        onPageChange={setPage}
-        onLimitChange={(n) => {
-          setLimit(n);
-          setPage(1);
-        }}
+        page={search.page}
+        limit={search.limit}
+        onPageChange={(page) => navigate({ ...search, page })}
+        onLimitChange={(limit) => navigate({ ...search, limit, page: 1 })}
       />
     </div>
   );

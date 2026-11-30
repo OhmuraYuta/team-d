@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { EmployeeSummary } from "@/lib/types";
 import { LoadingOverlay } from "@/components/ui";
-import { Pagination, SkillTags } from "@/components/employee-search";
+import { LIMIT_OPTIONS, Pagination, SkillTags } from "@/components/employee-search";
 import { cn } from "@/lib/utils";
 
 interface SearchResultsProps {
@@ -15,8 +15,6 @@ interface SearchResultsProps {
   onPageChange: (page: number) => void;
   onLimitChange: (limit: number) => void;
 }
-
-const LIMIT_OPTIONS = [6, 10, 20, 50];
 
 /**
  * 検索結果テーブル（Figmaデザイン準拠）。

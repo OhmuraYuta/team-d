@@ -14,6 +14,11 @@ import { cn } from "@/lib/utils";
 
 interface SearchConditionsProps {
   onSearch: (params: EmployeeSearchParams) => void;
+  /**
+   * 入力欄に入れる値（URLから復元した検索条件など）。
+   * 値（参照）が変わったときだけ入力欄を置き換える。それ以外は入力中の内容を保つ。
+   */
+  values?: SearchFormState;
 }
 
 /**
@@ -47,9 +52,15 @@ const SINGLE_IN_PAIRED = "col-span-2 max-sm:max-w-[230px] sm:col-span-1";
  * 検索条件フォーム（Figmaデザイン準拠、折りたたみ可能）。
  * 部署・拠点・役職はマスタAPIから選択肢を取得する。
  */
-export function SearchConditions({ onSearch }: SearchConditionsProps) {
+export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
   const [open, setOpen] = useState(true);
-  const [form, setForm] = useState<SearchFormState>(EMPTY_SEARCH_FORM);
+  const [form, setForm] = useState<SearchFormState>(values ?? EMPTY_SEARCH_FORM);
+  // 外から値が変わったら（メニューの「ホーム」で条件なしに戻った等）入力欄も合わせる
+  const [syncedValues, setSyncedValues] = useState(values);
+  if (values !== syncedValues) {
+    setSyncedValues(values);
+    setForm(values ?? EMPTY_SEARCH_FORM);
+  }
   const { departments, locations, positions } = useSearchMasters();
 
   const update = (key: keyof SearchFormState, value: string) =>

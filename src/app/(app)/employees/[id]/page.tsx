@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { ApiError, getEmployee } from "@/lib/api";
 import type { EmployeeDetail } from "@/lib/types";
 import { LoadingOverlay } from "@/components/ui";
+import { lastHomeHref } from "@/components/employee-search";
 import { EmployeeDetailView } from "../_components/EmployeeDetailView";
 
 type State =
@@ -19,6 +20,12 @@ type State =
 export default function EmployeeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [state, setState] = useState<State>({ status: "loading" });
+  // 戻り先はトップ画面の検索条件つきURL。sessionStorage を読むためハイドレーション後に反映する
+  const [backHref, setBackHref] = useState("/");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBackHref(lastHomeHref());
+  }, []);
 
   // 社員が切り替わるたびに取得し直す。外部（API）との同期なので effect が適切。
   useEffect(() => {
@@ -43,7 +50,7 @@ export default function EmployeeDetailPage() {
   return (
     <div className="xl:flex xl:min-h-0 xl:flex-1 xl:flex-col">
       <Link
-        href="/"
+        href={backHref}
         className="mb-2.5 inline-flex shrink-0 items-center gap-3 self-start text-base md:mb-[15px]"
       >
         <img src="/images/icons/back.svg" alt="" width={6} height={11} />
