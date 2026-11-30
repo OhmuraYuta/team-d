@@ -45,6 +45,7 @@ export interface EmployeeExperience {
 /** 座席情報 */
 export interface Seat {
   id: string;
+  locationId: string; // 座席のある拠点
   seatCode: string; // 例: 'A-12'
   floor: string; // 例: '3F'
   x: number; // フロアマップ上のX座標

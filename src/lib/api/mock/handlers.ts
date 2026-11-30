@@ -59,7 +59,14 @@ function toDetail(e: MockEmployee): EmployeeDetail {
     selfPR: e.selfPR,
     hobbyInfo: e.hobbyInfo,
     seat: seat
-      ? { id: seat.id, seatCode: seat.seatCode, floor: seat.floor, x: seat.x, y: seat.y }
+      ? {
+          id: seat.id,
+          locationId: seat.locationId,
+          seatCode: seat.seatCode,
+          floor: seat.floor,
+          x: seat.x,
+          y: seat.y,
+        }
       : null,
   };
 }
