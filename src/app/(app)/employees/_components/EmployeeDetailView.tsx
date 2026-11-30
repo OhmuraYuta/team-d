@@ -26,8 +26,9 @@ function formatPeriod({ startDate, endDate }: EmployeeExperience): string {
  * 社員情報詳細の本体（Figma「06-01 社員情報詳細」右側 / スマホ版）。
  * 置かれる幅で配置が変わるため、ビューポートではなくコンテナクエリ（@container）で
  * レイアウトを切り替える。スマホ版の開閉はビューポート（md）基準。
- * PC（xl以上）は画面の高さに収め、下段のカードが残りの高さを分け合う。
- * 高さが足りないときはカードを潰さず（最低160px）、詳細全体をスクロールさせる。
+ * PC（xl以上）は画面の高さに収め、下段のカードが残りの高さを分け合う（中身が多いカードは中でスクロール）。
+ * 高さの低いPC（xl-short: 1366×768 等）は写真・文字・余白を詰めて一画面に収める。
+ * それでも足りない極端に低い画面ではカードを潰さず（最低120px）、詳細全体をスクロールさせる。
  */
 export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
   const name = `${employee.lastName} ${employee.firstName}`;
@@ -45,14 +46,14 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
     {
       label: "座席",
       value: seat ? (
-        <span className="inline-flex flex-col items-end @4xl:relative">
+        <span className="inline-flex flex-col items-end @4xl:relative xl-short:flex-row xl-short:items-center xl-short:gap-4">
           <span className="self-start">
             {employee.location ? `${employee.location} ` : ""}
             {seat.floor} / {seat.seatCode}
           </span>
           <Link
             href={`/floor-map?employeeId=${employee.id}`}
-            className="flex items-center gap-[5px] border-b border-black text-sm leading-tight @4xl:absolute @4xl:top-full @4xl:right-0 @4xl:text-base @4xl:whitespace-nowrap"
+            className="flex items-center gap-[5px] border-b border-black text-sm leading-tight @4xl:absolute @4xl:top-full @4xl:right-0 @4xl:text-base @4xl:whitespace-nowrap xl-short:static xl-short:text-sm"
           >
             座席表を見る
             <img
@@ -96,14 +97,14 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
           </div>
 
           {/* PC・タブレット */}
-          <div className="hidden gap-6 p-4 md:flex @4xl:gap-10 @5xl:px-1 @5xl:py-[19px]">
+          <div className="hidden gap-6 p-4 md:flex @4xl:gap-10 @5xl:px-1 @5xl:py-[19px] xl-short:@5xl:py-3">
             <Photo
               src={employee.photoUrl}
               name={name}
-              className="h-[180px] w-[150px] text-xl @4xl:h-[280px] @4xl:w-[230px] @4xl:text-2xl"
+              className="h-[180px] w-[150px] text-xl @4xl:h-[280px] @4xl:w-[230px] @4xl:text-2xl xl-short:h-[220px] xl-short:w-[180px] xl-short:text-xl"
             />
-            <dl className="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] content-start gap-y-3 text-base @4xl:-mt-1.5 @4xl:grid-cols-[193px_minmax(0,1fr)] @4xl:gap-y-5 @4xl:text-xl @4xl:leading-[1.2]">
-              <dd className="col-span-2 text-xl @4xl:text-2xl">{name}</dd>
+            <dl className="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] content-start gap-y-3 text-base @4xl:-mt-1.5 @4xl:grid-cols-[193px_minmax(0,1fr)] @4xl:gap-y-5 @4xl:text-xl @4xl:leading-[1.2] xl-short:mt-0 xl-short:grid-cols-[140px_minmax(0,1fr)] xl-short:gap-y-2 xl-short:text-base">
+              <dd className="col-span-2 text-xl @4xl:text-2xl xl-short:text-xl">{name}</dd>
               <InfoRow label="社員ID" value={employee.employeeId} />
               {rows.map((r) => (
                 <InfoRow key={r.label} label={r.label} value={r.value} />
@@ -114,12 +115,12 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
 
         <ThankYouPanel
           receiverId={employee.id}
-          className="md:shadow-card @5xl:h-[320px] @5xl:shadow-none"
+          className="md:shadow-card @5xl:h-[320px] @5xl:shadow-none xl-short:@5xl:h-[244px]"
         />
       </div>
 
       {/* スキル・資格・業務経験 / 過去プロジェクト・自己PR（スマホは業務経験を資格より先に並べる） */}
-      <div className="mt-2.5 flex flex-col gap-2.5 md:mt-[22px] md:grid md:gap-x-8 md:gap-y-[22px] xl:flex-1 xl:auto-rows-[minmax(160px,1fr)] @2xl:grid-cols-2 @3xl:grid-cols-6">
+      <div className="mt-2.5 flex flex-col gap-2.5 md:mt-[22px] md:grid md:gap-x-8 md:gap-y-[22px] xl:flex-1 xl:auto-rows-[minmax(120px,1fr)] @2xl:grid-cols-2 @3xl:grid-cols-6 xl-short:mt-3 xl-short:gap-y-3">
         <DetailSection
           title="スキル"
           summary={`${employee.skills.length}件のスキル`}

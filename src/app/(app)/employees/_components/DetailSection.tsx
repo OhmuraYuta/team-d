@@ -60,13 +60,13 @@ export function DetailSection({
       )}
     >
       <div className="flex items-center gap-3">
-        <h3 className="flex-1 text-base md:text-2xl">{title}</h3>
+        <h3 className="flex-1 text-base md:text-2xl xl-short:text-xl">{title}</h3>
         {!open && summary && <span className="text-xs md:hidden">{summary}</span>}
         <AccordionToggle open={open} onToggle={() => setOpen((v) => !v)} label={title} />
       </div>
       <div
         className={cn(
-          "mt-1.5 text-sm md:mt-5 md:text-base xl:min-h-0 xl:flex-1 xl:overflow-y-auto",
+          "mt-1.5 text-sm md:mt-5 md:text-base xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl-short:mt-2",
           !open && "hidden md:block"
         )}
       >
