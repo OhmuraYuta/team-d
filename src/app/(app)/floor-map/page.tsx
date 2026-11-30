@@ -229,7 +229,7 @@ export default function FloorMapPage() {
                       aria-label={`座席 ${code}`}
                       aria-pressed={selectedCode === code}
                       onClick={() => selectSeat(code)}
-                      className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[4px] bg-white/75 px-[0.5cqi] py-[0.25cqi] text-[clamp(8px,2.1cqi,18px)] leading-[1.2] tracking-tight transition hover:bg-white/95 lg:rounded-[5px] ${selectedCode === code ? "z-10 ring-2 ring-[#1750a8] ring-offset-0 lg:ring-[3px] lg:ring-offset-1" : ""}`}
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[4px] bg-white/75 px-[0.25cqi] py-[0.2cqi] text-[clamp(9px,3cqi,20px)] leading-[1.2] tracking-tight transition hover:bg-white/95 lg:rounded-[5px] ${selectedCode === code ? "z-10 ring-1 ring-[#1750a8] ring-offset-0 lg:ring-2 lg:ring-offset-1" : ""}`}
                       style={{ left: `${x}%`, top: `${y}%` }}
                     >
                       {code}
