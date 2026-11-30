@@ -49,7 +49,7 @@ function TopPageContent() {
   const runSearch = useCallback(async ({ params, page, limit }: HomeSearchState) => {
     setLoading(true);
     try {
-      const res = await searchEmployees({ ...params, page, limit });
+      const res = await searchEmployees({ ...params, page, perPage: limit });
       setResults(res.results);
       setTotalCount(res.totalCount);
     } catch {

@@ -107,14 +107,17 @@ export interface EmployeeSearchParams {
   email?: string; // 社内メール（部分一致）
   experience?: string; // 業務経験（部分一致）
 
-  // --- ページネーション（デザインに表示件数・ページ送りがあるが仕様書に定義が無い） ---
-  page?: number; // 1始まり
-  limit?: number; // 1ページあたりの件数
+  // --- ページネーション（AI_SPECIFICATION.md 4.2） ---
+  page?: number; // 1始まり（既定 1）
+  perPage?: number; // 1ページあたりの件数（既定 20、1〜100）
 }
 
 /** GET /employees のレスポンス */
 export interface EmployeeSearchResult {
-  totalCount: number;
+  totalCount: number; // 条件に合う全件数
+  page: number;
+  perPage: number;
+  totalPages: number; // ceil(totalCount / perPage)
   results: EmployeeSummary[];
 }
 
