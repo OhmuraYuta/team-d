@@ -106,12 +106,12 @@ describe("[5.1][4.1] ログイン操作", () => {
     expect(await screen.findByText("社員IDまたはパスワードが正しくありません。")).toBeTruthy();
   });
 
-  it("アカウントがロックされたら「アカウントがロックされました。管理者に連絡してください」と表示する", async () => {
+  it("アカウントがロックされたら「アカウントがロックされています。管理者に問い合わせてください。」と表示する", async () => {
     respond(403, LOCKED_403);
     const { submit } = renderPage();
     await submit("EMP001", "wrong");
     expect(
-      await screen.findByText(/アカウントがロックされました。管理者に連絡してください/)
+      await screen.findByText(/アカウントがロックされています。管理者に問い合わせてください。/)
     ).toBeTruthy();
   });
 });
