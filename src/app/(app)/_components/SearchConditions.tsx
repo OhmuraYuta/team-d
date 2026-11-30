@@ -34,8 +34,16 @@ const W = {
   hobby: "lg:basis-[184px] lg:grow-[230]",
 };
 
-/** 1行分のレイアウト。スマホは1列、タブレットは2列、PCは幅比率つきの横並び */
-const ROW = "grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:flex lg:flex-wrap";
+/** 1行分のレイアウト。タブレットは2列、PCは幅比率つきの横並び */
+const ROW = "grid gap-y-2.5 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4 lg:flex lg:flex-wrap";
+
+/**
+ * スマホ（Figma 04-01）: 姓〜役職は2列（間隔40px）、社内メール以降は1列で幅230px。
+ * 縦の間隔は10px。
+ */
+const ROW_PAIRED = cn(ROW, "grid-cols-2 gap-x-10");
+const ROW_SINGLE = cn(ROW, "grid-cols-1 max-sm:max-w-[230px]");
+const SINGLE_IN_PAIRED = "col-span-2 max-sm:max-w-[230px] sm:col-span-1";
 
 /**
  * 検索条件フォーム（Figmaデザイン準拠、折りたたみ可能）。
@@ -93,8 +101,8 @@ export function SearchConditions({ onSearch }: SearchConditionsProps) {
 
       {open && (
         <div className="border-t border-input px-4 py-4">
-          <div className="flex flex-col gap-4">
-            <div className={ROW}>
+          <div className="flex flex-col gap-2.5 sm:gap-4">
+            <div className={ROW_PAIRED}>
               <Field label="姓" className={W.s}>
                 <TextInput
                   value={form.lastName}
@@ -137,7 +145,7 @@ export function SearchConditions({ onSearch }: SearchConditionsProps) {
                   options={positions}
                 />
               </Field>
-              <Field label="社内メール" className={W.l}>
+              <Field label="社内メール" className={cn(SINGLE_IN_PAIRED, W.l)}>
                 <TextInput
                   value={form.email}
                   onChange={(v) => update("email", v)}
@@ -145,7 +153,7 @@ export function SearchConditions({ onSearch }: SearchConditionsProps) {
                 />
               </Field>
             </div>
-            <div className={ROW}>
+            <div className={ROW_SINGLE}>
               <Field label="業務経験" className={W.experience}>
                 <TextInput
                   value={form.experience}
