@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { query } from "@/lib/db";
-import { signJwt, TOKEN_COOKIE_NAME, TOKEN_MAX_AGE_SECONDS } from "@/lib/jwt";
+import { setTokenCookie, signJwt } from "@/lib/jwt";
 import {
   AuthUser,
   ErrorResponse,
@@ -177,17 +177,7 @@ export async function POST(request: NextRequest) {
     );
 
     // HttpOnly Cookie の設定
-    response.cookies.set({
-      name: TOKEN_COOKIE_NAME,
-      value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: TOKEN_MAX_AGE_SECONDS,
-    });
-
-    return response;
+    return setTokenCookie(response, token);
   } catch (error) {
     console.error("Login error:", error);
     return NextResponse.json<ErrorResponse>(
