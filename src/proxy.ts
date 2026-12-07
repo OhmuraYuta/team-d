@@ -26,45 +26,77 @@ function withCorsHeaders(response: NextResponse, headers: Headers): NextResponse
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const corsHeaders = getCorsHeaders(request);
+  const isApiRequest = pathname.startsWith("/api/");
 
-  if (request.method === "OPTIONS") {
-    return withCorsHeaders(new NextResponse(null, { status: 204 }), corsHeaders);
-  }
+  if (isApiRequest) {
+    const corsHeaders = getCorsHeaders(request);
 
-  // ログイン・ログアウトAPIは未認証でも利用可能にする。
-  const isPublicAuthRequest =
-    pathname === "/api/v1/auth/login" || pathname === "/api/v1/auth/logout";
-  if (isPublicAuthRequest) {
+    if (request.method === "OPTIONS") {
+      return withCorsHeaders(new NextResponse(null, { status: 204 }), corsHeaders);
+    }
+
+    // ログイン・ログアウトAPIは未認証でも利用可能にする。
+    const isPublicAuthRequest =
+      pathname === "/api/v1/auth/login" || pathname === "/api/v1/auth/logout";
+    if (isPublicAuthRequest) {
+      const response = NextResponse.next();
+      return withCorsHeaders(response, corsHeaders);
+    }
+
+    const cookieToken = request.cookies.get(TOKEN_COOKIE_NAME)?.value;
+    const authorization = request.headers.get("authorization");
+    const bearerToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+    const token = cookieToken || bearerToken;
+    const user = token ? await verifyJwt(token) : null;
+
+    if (!user) {
+      const response = NextResponse.json(
+        {
+          success: false,
+          error: "UNAUTHORIZED",
+          message: "認証が必要です。ログインしてください。",
+        },
+        { status: 401 }
+      );
+      if (cookieToken || pathname === "/api/v1/auth/me") {
+        clearTokenCookie(response);
+      }
+      return withCorsHeaders(response, corsHeaders);
+    }
+
     const response = NextResponse.next();
     return withCorsHeaders(response, corsHeaders);
   }
 
-  const cookieToken = request.cookies.get(TOKEN_COOKIE_NAME)?.value;
-  const authorization = request.headers.get("authorization");
-  const bearerToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const token = cookieToken || bearerToken;
-  const user = token ? await verifyJwt(token) : null;
-
-  if (!user) {
-    const response = NextResponse.json(
-      {
-        success: false,
-        error: "UNAUTHORIZED",
-        message: "認証が必要です。ログインしてください。",
-      },
-      { status: 401 }
-    );
-    if (cookieToken || pathname === "/api/v1/auth/me") {
-      clearTokenCookie(response);
-    }
-    return withCorsHeaders(response, corsHeaders);
+  // モック時は Cookie を使わないため、クライアント側の AuthGuard に判定を委ねる。
+  if (process.env.NEXT_PUBLIC_USE_MOCK === "true") {
+    return NextResponse.next();
   }
 
-  const response = NextResponse.next();
-  return withCorsHeaders(response, corsHeaders);
+  const cookieToken = request.cookies.get(TOKEN_COOKIE_NAME)?.value;
+  const verifiedUser = cookieToken ? await verifyJwt(cookieToken) : null;
+
+  if (pathname === "/login") {
+    const response = NextResponse.next();
+    if (!verifiedUser && cookieToken) {
+      clearTokenCookie(response);
+    }
+    return response;
+  }
+
+  if (!verifiedUser) {
+    const response = NextResponse.redirect(new URL("/login", request.url));
+    if (cookieToken) {
+      clearTokenCookie(response);
+    }
+    return response;
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/api/:path*"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon\\.ico|images/|uploads/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 };

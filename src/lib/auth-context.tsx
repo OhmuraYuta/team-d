@@ -1,9 +1,17 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { AuthUser } from "@/lib/types";
-import { logout as apiLogout } from "@/lib/api/auth";
-import { USE_MOCK } from "@/lib/api/client";
+import { getMe, logout as apiLogout } from "@/lib/api/auth";
+import { onUnauthorized, USE_MOCK } from "@/lib/api/client";
 
 const STORAGE_KEY = "teamd:mockUser";
 
@@ -12,6 +20,8 @@ interface AuthContextValue {
   user: AuthUser | null;
   /** 初期復元が完了したか（未完了の間はガード側でローディング表示に使う） */
   isReady: boolean;
+  /** 保護画面の表示前にセッション復元を行う（未復元時のみ実行）。 */
+  restoreSession: () => Promise<void>;
   /** ログイン成功時に呼ぶ。ユーザーを保持する。 */
   signIn: (user: AuthUser) => void;
   /** ログアウト。サーバー側Cookie失効（実API時）とクライアント状態のクリア。 */
@@ -23,43 +33,87 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 /**
  * 現在ログインユーザーを保持する最小のクライアント状態。
  * 実API時は HttpOnly Cookie の JWT が真実であり、認証・認可の本体は
- * 大村さんの認証API + middleware.ts 側で行う。ここは role によるUI出し分け等に使う。
+ * 認証API + proxy.ts 側で行う。ここは role によるUI出し分けや画面状態の復元に使う。
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const isReadyRef = useRef(false);
+  const restoringRef = useRef<Promise<void> | null>(null);
+  const authVersionRef = useRef(0);
 
   useEffect(() => {
-    // モック時はセッションストレージからログイン状態を復元（リロード対策）。
-    // 実API時は Cookie が真実。現在ユーザー取得（/auth/me 等）はバックエンドと要調整。
-    // SSRとハイドレーションを一致させるため、初期描画後（effect内）に一度だけ反映する。
-    // この一度きりの外部ストア同期は意図的なので set-state-in-effect ルールを無効化する。
-    /* eslint-disable react-hooks/set-state-in-effect */
-    if (USE_MOCK) {
-      try {
-        const raw = sessionStorage.getItem(STORAGE_KEY);
-        if (raw) setUser(JSON.parse(raw) as AuthUser);
-      } catch {
-        /* 破損データは無視 */
+    return onUnauthorized(() => {
+      authVersionRef.current += 1;
+      setUser(null);
+      isReadyRef.current = true;
+      setIsReady(true);
+    });
+  }, []);
+
+  const restoreSession = useCallback(async () => {
+    if (isReadyRef.current) return;
+    if (restoringRef.current) return restoringRef.current;
+
+    const version = authVersionRef.current;
+    const run = (async () => {
+      if (USE_MOCK) {
+        let restored: AuthUser | null = null;
+        try {
+          const raw = sessionStorage.getItem(STORAGE_KEY);
+          if (raw) restored = JSON.parse(raw) as AuthUser;
+        } catch {
+          /* 破損データは無視 */
+        }
+        if (authVersionRef.current === version) {
+          setUser(restored);
+          isReadyRef.current = true;
+          setIsReady(true);
+        }
+        return;
       }
-    }
-    setIsReady(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
+
+      try {
+        const me = await getMe();
+        if (authVersionRef.current === version) {
+          setUser(me);
+          isReadyRef.current = true;
+          setIsReady(true);
+        }
+      } catch {
+        if (authVersionRef.current === version) {
+          setUser(null);
+          isReadyRef.current = true;
+          setIsReady(true);
+        }
+      }
+    })().finally(() => {
+      restoringRef.current = null;
+    });
+
+    restoringRef.current = run;
+    return run;
   }, []);
 
   const signIn = (u: AuthUser) => {
+    authVersionRef.current += 1;
     setUser(u);
+    isReadyRef.current = true;
+    setIsReady(true);
     if (USE_MOCK) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(u));
   };
 
   const signOut = async () => {
+    authVersionRef.current += 1;
     await apiLogout();
     setUser(null);
+    isReadyRef.current = true;
+    setIsReady(true);
     if (USE_MOCK) sessionStorage.removeItem(STORAGE_KEY);
   };
 
   return (
-    <AuthContext.Provider value={{ user, isReady, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, isReady, restoreSession, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );

@@ -169,4 +169,41 @@ describe("[6.1] 画面遷移時の認証（未認証ならリダイレクト）"
     const res = await runMiddleware(makeRequest("/", { cookie: await loginAs("EMP001") }));
     expect(isPassThrough(res)).toBe(true);
   });
+
+  it("未ログインで子ページ（/floor-map, /employees/[id]）を直打ちするとログイン画面へリダイレクトされる", async () => {
+    for (const path of ["/floor-map", "/employees/01900000-0000-7000-8000-000000000002"]) {
+      const res = await runMiddleware(makeRequest(path));
+      expect(res.status).toBeGreaterThanOrEqual(300);
+      expect(res.status).toBeLessThan(400);
+      expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+    }
+  });
+
+  it("ログイン済みなら子ページ（/floor-map, /employees/[id]）へ直アクセスできる", async () => {
+    await insertEmployee({ loginId: "EMP001" });
+    const cookie = await loginAs("EMP001");
+    for (const path of ["/floor-map", "/employees/01900000-0000-7000-8000-000000000002"]) {
+      const res = await runMiddleware(makeRequest(path, { cookie }));
+      expect(isPassThrough(res)).toBe(true);
+    }
+  });
+
+  it("期限切れトークンで保護画面へ直アクセスすると /login へリダイレクトし、Cookie を削除する", async () => {
+    const res = await runMiddleware(
+      makeRequest("/floor-map", { cookie: await tokenExpiringIn(-1) })
+    );
+    expect(res.status).toBeGreaterThanOrEqual(300);
+    expect(res.status).toBeLessThan(400);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+    const setCookie = tokenSetCookie(res);
+    expect(setCookie).toBeDefined();
+    expect(setCookie).toMatch(/^token=;|Max-Age=0|Expires=Thu, 01 Jan 1970/i);
+  });
+
+  it("静的アセットは未ログインでもリダイレクトされない", async () => {
+    for (const path of ["/images/logo.png", "/_next/static/chunks/main.js", "/favicon.ico"]) {
+      const res = await runMiddleware(makeRequest(path));
+      expect(isPassThrough(res)).toBe(true);
+    }
+  });
 });
