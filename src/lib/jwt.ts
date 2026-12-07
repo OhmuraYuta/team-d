@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { SignJWT, jwtVerify } from "jose";
 import { JwtCustomPayload } from "./types/auth";
 
@@ -33,4 +34,20 @@ export async function verifyJwt(token: string): Promise<JwtCustomPayload | null>
   } catch {
     return null;
   }
+}
+
+/**
+ * レスポンスに token Cookie を即時削除する Set-Cookie ヘッダーを設定します
+ */
+export function clearTokenCookie(response: NextResponse): NextResponse {
+  response.cookies.set({
+    name: TOKEN_COOKIE_NAME,
+    value: "",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  return response;
 }

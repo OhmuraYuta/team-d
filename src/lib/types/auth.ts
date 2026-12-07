@@ -18,6 +18,13 @@ export interface LoginSuccessResponse {
   user: AuthUser;
 }
 
+export type AuthMeSuccessResponse = LoginSuccessResponse;
+
+export interface LogoutSuccessResponse {
+  success: true;
+  message: string;
+}
+
 export interface ErrorResponse {
   success: false;
   error: string;
