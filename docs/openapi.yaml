@@ -58,6 +58,89 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /auth/me:
+    get:
+      summary: ログイン中ユーザー情報の取得
+      description: 現在のJWTからログイン中の社員情報をDBより取得して返します。画面リロード時のセッション復元などに利用します。
+      tags:
+        - Auth
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 取得成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - user
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  user:
+                    $ref: '#/components/schemas/AuthUser'
+        '401':
+          description: 未認証・トークン期限切れ・該当社員が存在しない場合
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: アカウントロック状態
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: サーバー内部エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/logout:
+    post:
+      summary: ログアウト
+      description: 認証用のJWT Cookie (token) を即時失効させます。未認証・期限切れの状態でも冪等に成功します。
+      tags:
+        - Auth
+      responses:
+        '200':
+          description: ログアウト成功 (token Cookieが削除されます)
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: ログアウトしました。
+
   /locations:
     get:
       summary: 拠点一覧の取得
@@ -679,19 +762,30 @@ components:
               example: 悠太
     AuthUser:
       type: object
+      required:
+        - id
+        - employeeId
+        - lastName
+        - firstName
+        - role
       properties:
         id:
           type: string
           format: uuid
+          example: 01907d72-b7b5-7798-8cd3-4927b233a0c2
         employeeId:
           type: string
+          example: EMP001
         lastName:
           type: string
+          example: 大村
         firstName:
           type: string
+          example: 悠太
         role:
           type: string
           enum: [EMPLOYEE, ADMIN]
+          example: ADMIN
     ErrorResponse:
       type: object
       properties:
