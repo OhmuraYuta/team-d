@@ -197,6 +197,51 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   }
   ```
 
+#### `GET /auth/me`
+- **概要**: 現在ログイン中のユーザー情報の取得。画面リロード時や初期表示時のログイン状態復元に使用する。
+- **認証**: 必須（`token` Cookie または `Authorization: Bearer <JWT>`）。JWT検証後、`employees` テーブルから最新の社員情報を取得して返却する。
+- **Response (Success 200)**:
+  ```json
+  {
+    "success": true,
+    "user": {
+      "id": "01907d72-b7b5-7798-8cd3-4927b233a0c2",
+      "employeeId": "EMP001",
+      "lastName": "大村",
+      "firstName": "悠太",
+      "role": "ADMIN"
+    }
+  }
+  ```
+- **Response (Unauthorized 401)**: 未認証・トークン不正/期限切れ、または該当社員がDB上に存在しない場合（削除済み等。`token` Cookie を削除する `Set-Cookie` を返却）。
+  ```json
+  {
+    "success": false,
+    "error": "UNAUTHORIZED",
+    "message": "認証が必要です。ログインしてください。"
+  }
+  ```
+- **Response (Locked 403)**: トークン発行後にアカウントがロック（`is_locked = TRUE`）されていた場合（`token` Cookie を削除する `Set-Cookie` を返却）。
+  ```json
+  {
+    "success": false,
+    "error": "ACCOUNT_LOCKED",
+    "message": "アカウントがロックされています。管理者に問い合わせてください。"
+  }
+  ```
+
+#### `POST /auth/logout`
+- **概要**: ログアウト。クライアントの認証セッション（`token` Cookie）を破棄する。
+- **認証**: 不要（冪等。トークン未送信・期限切れの状態でも常に `200` を返し、ミドルウェアの認証除外対象とする）。
+- **Request Body**: なし
+- **Response (Success 200)**: `Set-Cookie` ヘッダーで `token` Cookie を即時失効（`Max-Age=0`、属性は発行時と同じ `HttpOnly`, `Secure` (本番環境のみ), `SameSite=Lax`, `Path=/`）させる。
+  ```json
+  {
+    "success": true,
+    "message": "ログアウトしました。"
+  }
+  ```
+
 ---
 
 ### 4.2 社員検索・詳細
@@ -429,10 +474,11 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 - **認証方式**: 認証トークンには **JWT (JSON Web Token)** を使用します。
   - ログイン成功時、サーバー側でJWT署名を作成し、クライアントへ **HttpOnly, Secure (本番環境のみ), SameSite=Lax** なクッキー（例: `token`）として返却・保持させます。
   - JWTのペイロードには、ユーザー識別用の `id` (UUIDv7)、`login_id`、および権限管理用の `role` を含めます。パスワードなどの機密情報は含めないでください。
-  - すべての保護されたAPIリクエストおよび画面遷移時に、Next.jsのミドルウェア (`middleware.ts`) 等でこのCookieのJWTを検証し、未認証や権限不足（管理者機能に一般社員がアクセスするなど）の場合は適切なエラー（401 Unauthorized / 403 Forbidden）またはリダイレクト処理を行います。
+  - すべての保護されたAPIリクエストおよび画面遷移時に、Next.jsのミドルウェア (`middleware.ts`) 等でこのCookieのJWTを検証し、未認証や権限不足（管理者機能に一般社員がアクセスするなど）の場合は適切なエラー（401 Unauthorized / 403 Forbidden）またはリダイレクト処理を行います。なお、公開エンドポイント（`POST /api/v1/auth/login`、`POST /api/v1/auth/logout`）は未認証でもアクセス可能とします。
 - **セッション持続時間 (タイムアウト30分)**:
   - JWTの有効期限は発行から30分とします。最後のアクティブ操作から30分経過した場合は自動的にログアウト（Cookieを削除・失効）させます。
   - アクティブ操作（APIリクエスト等）が行われた際、JWTの残り有効期限が一定未満（例: 残り15分未満）であれば、有効期限を30分に更新した新しいJWTをCookieに再設定するスライディングセッションの仕組みを取り入れること。
+  - 明示的なログアウト時（`POST /api/v1/auth/logout`）は、サーバー側から `Max-Age=0` の `Set-Cookie` を返して `token` Cookie を即時削除します。
 - **ロックロジック**:
   - ログイン試行時, 該当ユーザーがすでに `is_locked = TRUE` の場合は即座にエラー。
   - パスワード不一致の場合、`failed_attempts` をインクリメント。
