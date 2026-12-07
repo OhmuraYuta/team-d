@@ -1,5 +1,5 @@
 // 認証系API（AI_SPECIFICATION.md 4.1）
-import type { ErrorResponse, LoginRequest, LoginSuccessResponse } from "@/lib/types";
+import type { AuthUser, ErrorResponse, LoginRequest, LoginSuccessResponse } from "@/lib/types";
 import { API_BASE, USE_MOCK, withMock } from "./client";
 import { mockLogin } from "./mock/handlers";
 
@@ -23,13 +23,28 @@ export async function login(req: LoginRequest): Promise<LoginSuccessResponse | E
 }
 
 /**
- * ログアウト。Cookie（JWT）の失効はサーバー側で行う想定。
- * 注: ログアウト用エンドポイントは仕様書に未定義のためバックエンドと要調整。
+ * GET /auth/me
+ * 現在ログイン中のユーザー情報を取得する（リロード・URL直アクセス時のセッション復元用）。
+ * 未認証（401）やロック（403）等の場合は null を返す。
+ */
+export async function getMe(): Promise<AuthUser | null> {
+  const res = await fetch(`${API_BASE}/auth/me`, {
+    method: "GET",
+    credentials: "include",
+  });
+  if (!res.ok) return null;
+  const body = (await res.json().catch(() => null)) as LoginSuccessResponse | ErrorResponse | null;
+  return body && body.success ? body.user : null;
+}
+
+/**
+ * POST /auth/logout
+ * ログアウト。サーバー側で `token` Cookie を即時失効させる。
  * モック時はクライアント状態のクリアのみ（auth-context 側で実施）。
  */
 export async function logout(): Promise<void> {
   if (USE_MOCK) return;
   await fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" }).catch(() => {
-    /* エンドポイント未実装時も握りつぶす */
+    /* 通信エラー時もクライアント側のログアウト処理は続行する */
   });
 }

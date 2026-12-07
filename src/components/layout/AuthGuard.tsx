@@ -9,17 +9,21 @@ import { useAuth } from "@/lib/auth-context";
  * 未ログインならログイン画面へ戻す（ログイン後の画面すべてに適用）。
  * ログイン状態の確認が終わるまでと、未ログインで遷移するまでの間は中身を描画しない。
  *
- * 注: モック時は Cookie が無くサーバー側で判定できないため、画面側で判定している。
- * 実API時はリロードでログイン状態を復元する手段（/auth/me 等）がまだ無く、
- * リロードのたびにログイン画面へ戻る。復元処理は auth-context 側で追加する。
+ * 実API時は /api/v1/auth/me を呼び出してセッション（HttpOnly Cookie の JWT）を復元し、
+ * 有効なセッションがあれば直アクセス先の画面をそのまま描画する。
+ * モック時は sessionStorage からログイン状態を復元する。
  */
 export function AuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { user, isReady } = useAuth();
+  const { user, isReady, restoreSession } = useAuth();
 
   useEffect(() => {
-    if (isReady && !user) router.replace("/login");
-  }, [isReady, user, router]);
+    if (!isReady) {
+      void restoreSession();
+      return;
+    }
+    if (!user) router.replace("/login");
+  }, [isReady, user, restoreSession, router]);
 
   if (!isReady || !user) return <LoadingOverlay label="ログイン状態を確認中" />;
   return <>{children}</>;

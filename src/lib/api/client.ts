@@ -19,6 +19,17 @@ export class ApiError extends Error {
   }
 }
 
+type UnauthorizedListener = () => void;
+const unauthorizedListeners = new Set<UnauthorizedListener>();
+
+/** API から 401 Unauthorized が返ったときの通知購読を登録する。 */
+export function onUnauthorized(listener: UnauthorizedListener): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -53,6 +64,9 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   });
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
+    if (res.status === 401) {
+      unauthorizedListeners.forEach((fn) => fn());
+    }
     throw new ApiError(res.status, body);
   }
   return body as T;
