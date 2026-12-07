@@ -2,28 +2,37 @@
 // 形は AI_SPECIFICATION.md のレスポンス例に準拠。ID は仕様どおり UUIDv7 で生成する。
 // （実APIが揃うまでの暫定データ。バックエンドのシードとは独立。）
 
-import { uuidv7 } from "uuidv7";
 import type { EmployeeExperience, MasterItem, Role, Seat } from "@/lib/types";
+
+/**
+ * モック用の固定ID（UUIDv7 形式）。mockId() だと読み込みのたびに値が変わり、
+ * 詳細画面（/employees/:id）をリロードすると社員が見つからなくなるため、定義順の連番で固定する。
+ */
+let mockIdSeq = 0;
+function mockId(): string {
+  mockIdSeq += 1;
+  return `01900000-0000-7000-8000-${mockIdSeq.toString(16).padStart(12, "0")}`;
+}
 
 // ---- マスタ ----
 export const mockDepartments: MasterItem[] = [
-  { id: uuidv7(), name: "技術開発部" },
-  { id: uuidv7(), name: "営業部" },
-  { id: uuidv7(), name: "人事部" },
-  { id: uuidv7(), name: "製造部" },
+  { id: mockId(), name: "技術開発部" },
+  { id: mockId(), name: "営業部" },
+  { id: mockId(), name: "人事部" },
+  { id: mockId(), name: "製造部" },
 ];
 
 export const mockLocations: MasterItem[] = [
-  { id: uuidv7(), name: "本社" },
-  { id: uuidv7(), name: "技術センター" },
+  { id: mockId(), name: "本社" },
+  { id: mockId(), name: "技術センター" },
 ];
 
 export const mockPositions: MasterItem[] = [
-  { id: uuidv7(), name: "部長" },
-  { id: uuidv7(), name: "チーフエンジニア" },
-  { id: uuidv7(), name: "主任" },
-  { id: uuidv7(), name: "エンジニア" },
-  { id: uuidv7(), name: "一般" },
+  { id: mockId(), name: "部長" },
+  { id: mockId(), name: "チーフエンジニア" },
+  { id: mockId(), name: "主任" },
+  { id: mockId(), name: "エンジニア" },
+  { id: mockId(), name: "一般" },
 ];
 
 // 拠点IDを引きやすいよう別名を用意
@@ -35,11 +44,11 @@ export interface MockSeat extends Seat {
 }
 
 export const mockSeats: MockSeat[] = [
-  { id: uuidv7(), locationId: techCenter.id, floor: "3F", seatCode: "A-12", x: 25, y: 20 },
-  { id: uuidv7(), locationId: techCenter.id, floor: "3F", seatCode: "A-13", x: 35, y: 20 },
-  { id: uuidv7(), locationId: techCenter.id, floor: "3F", seatCode: "B-01", x: 60, y: 45 },
-  { id: uuidv7(), locationId: honsha.id, floor: "1F", seatCode: "C-05", x: 40, y: 60 },
-  { id: uuidv7(), locationId: honsha.id, floor: "2F", seatCode: "D-08", x: 70, y: 30 },
+  { id: mockId(), locationId: techCenter.id, floor: "3F", seatCode: "A-12", x: 25, y: 20 },
+  { id: mockId(), locationId: techCenter.id, floor: "3F", seatCode: "A-13", x: 35, y: 20 },
+  { id: mockId(), locationId: techCenter.id, floor: "3F", seatCode: "B-01", x: 60, y: 45 },
+  { id: mockId(), locationId: honsha.id, floor: "1F", seatCode: "C-05", x: 40, y: 60 },
+  { id: mockId(), locationId: honsha.id, floor: "2F", seatCode: "D-08", x: 70, y: 30 },
 ];
 
 // ---- 社員（内部的なリッチレコード。ここから各レスポンス形を組み立てる） ----
@@ -67,7 +76,7 @@ export interface MockEmployee {
 
 export const mockEmployees: MockEmployee[] = [
   {
-    id: uuidv7(),
+    id: mockId(),
     employeeId: "EMP001",
     password: "SecurePassword123",
     lastName: "大村",
@@ -101,7 +110,7 @@ export const mockEmployees: MockEmployee[] = [
     ],
   },
   {
-    id: uuidv7(),
+    id: mockId(),
     employeeId: "EMP002",
     password: "SecurePassword123",
     lastName: "青木",
@@ -129,7 +138,7 @@ export const mockEmployees: MockEmployee[] = [
     ],
   },
   {
-    id: uuidv7(),
+    id: mockId(),
     employeeId: "EMP003",
     password: "SecurePassword123",
     lastName: "佐藤",
@@ -157,7 +166,7 @@ export const mockEmployees: MockEmployee[] = [
     ],
   },
   {
-    id: uuidv7(),
+    id: mockId(),
     employeeId: "EMP004",
     password: "SecurePassword123",
     lastName: "田中",
@@ -178,7 +187,7 @@ export const mockEmployees: MockEmployee[] = [
     experiences: [],
   },
   {
-    id: uuidv7(),
+    id: mockId(),
     employeeId: "EMP005",
     password: "SecurePassword123",
     lastName: "鈴木",

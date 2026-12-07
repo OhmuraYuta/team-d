@@ -1,13 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getDepartments, getLocations, getPositions } from "@/lib/api";
-import type { EmployeeSearchParams, MasterItem } from "@/lib/types";
+import { useState } from "react";
+import type { EmployeeSearchParams } from "@/lib/types";
 import { Button } from "@/components/ui";
+import {
+  SearchField as Field,
+  SearchSelect as Select,
+  SearchTextInput as TextInput,
+} from "./form-fields";
+import { EMPTY_SEARCH_FORM, toSearchParams, type SearchFormState } from "./search-form";
+import { useSearchMasters } from "./use-search-masters";
 import { cn } from "@/lib/utils";
 
 interface SearchConditionsProps {
   onSearch: (params: EmployeeSearchParams) => void;
+  /**
+   * 入力欄に入れる値（URLから復元した検索条件など）。
+   * 値（参照）が変わったときだけ入力欄を置き換える。それ以外は入力中の内容を保つ。
+   */
+  values?: SearchFormState;
 }
 
 /**
@@ -26,68 +37,41 @@ const W = {
   hobby: "lg:basis-[184px] lg:grow-[230]",
 };
 
-/** 1行分のレイアウト。スマホは1列、タブレットは2列、PCは幅比率つきの横並び */
-const ROW = "grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:flex lg:flex-wrap";
+/** 1行分のレイアウト。タブレットは2列、PCは幅比率つきの横並び */
+const ROW = "grid gap-y-2.5 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4 lg:flex lg:flex-wrap";
 
-/** フォームの初期値（空文字 = 条件なし） */
-const EMPTY = {
-  lastName: "",
-  firstName: "",
-  employeeId: "",
-  departmentId: "",
-  locationId: "",
-  positionId: "",
-  email: "",
-  experience: "",
-  project: "",
-  skill: "",
-  credential: "",
-  hobby: "",
-};
-
-type FormState = typeof EMPTY;
+/**
+ * スマホ（Figma 04-01）: 姓〜役職は2列（間隔40px）、社内メール以降は1列で幅230px。
+ * 縦の間隔は10px。
+ */
+const ROW_PAIRED = cn(ROW, "grid-cols-2 gap-x-10");
+const ROW_SINGLE = cn(ROW, "grid-cols-1 max-sm:max-w-[230px]");
+const SINGLE_IN_PAIRED = "col-span-2 max-sm:max-w-[230px] sm:col-span-1";
 
 /**
  * 検索条件フォーム（Figmaデザイン準拠、折りたたみ可能）。
  * 部署・拠点・役職はマスタAPIから選択肢を取得する。
  */
-export function SearchConditions({ onSearch }: SearchConditionsProps) {
+export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
   const [open, setOpen] = useState(true);
-  const [form, setForm] = useState<FormState>(EMPTY);
-  const [departments, setDepartments] = useState<MasterItem[]>([]);
-  const [locations, setLocations] = useState<MasterItem[]>([]);
-  const [positions, setPositions] = useState<MasterItem[]>([]);
+  const [form, setForm] = useState<SearchFormState>(values ?? EMPTY_SEARCH_FORM);
+  // 外から値が変わったら（メニューの「ホーム」で条件なしに戻った等）入力欄も合わせる
+  const [syncedValues, setSyncedValues] = useState(values);
+  if (values !== syncedValues) {
+    setSyncedValues(values);
+    setForm(values ?? EMPTY_SEARCH_FORM);
+  }
+  const { departments, locations, positions } = useSearchMasters();
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([getDepartments(), getLocations(), getPositions()])
-      .then(([d, l, p]) => {
-        if (!active) return;
-        setDepartments(d);
-        setLocations(l);
-        setPositions(p);
-      })
-      .catch(() => {
-        /* 選択肢が取れなくてもフォーム自体は使えるようにする */
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const update = (key: keyof FormState, value: string) =>
+  const update = (key: keyof SearchFormState, value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const handleSearch = () => {
-    // 空文字は条件から除外して送る
-    const params: EmployeeSearchParams = Object.fromEntries(
-      Object.entries(form).filter(([, v]) => v !== "")
-    );
-    onSearch(params);
+    onSearch(toSearchParams(form));
   };
 
   const handleClear = () => {
-    setForm(EMPTY);
+    setForm(EMPTY_SEARCH_FORM);
     onSearch({});
   };
 
@@ -126,8 +110,8 @@ export function SearchConditions({ onSearch }: SearchConditionsProps) {
 
       {open && (
         <div className="border-t border-input px-4 py-4">
-          <div className="flex flex-col gap-4">
-            <div className={ROW}>
+          <div className="flex flex-col gap-2.5 sm:gap-4">
+            <div className={ROW_PAIRED}>
               <Field label="姓" className={W.s}>
                 <TextInput
                   value={form.lastName}
@@ -170,7 +154,7 @@ export function SearchConditions({ onSearch }: SearchConditionsProps) {
                   options={positions}
                 />
               </Field>
-              <Field label="社内メール" className={W.l}>
+              <Field label="社内メール" className={cn(SINGLE_IN_PAIRED, W.l)}>
                 <TextInput
                   value={form.email}
                   onChange={(v) => update("email", v)}
@@ -178,7 +162,7 @@ export function SearchConditions({ onSearch }: SearchConditionsProps) {
                 />
               </Field>
             </div>
-            <div className={ROW}>
+            <div className={ROW_SINGLE}>
               <Field label="業務経験" className={W.experience}>
                 <TextInput
                   value={form.experience}
@@ -229,67 +213,5 @@ export function SearchConditions({ onSearch }: SearchConditionsProps) {
         </div>
       )}
     </section>
-  );
-}
-
-function Field({
-  label,
-  children,
-  className,
-}: {
-  label: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <label className={cn("flex flex-col gap-2.5", className)}>
-      <span className="text-xs">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function TextInput({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-}) {
-  return (
-    <input
-      type="text"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      className="w-full rounded-lg border border-input px-2.5 py-2.5 text-[10px] placeholder:text-black/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    />
-  );
-}
-
-function Select({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: MasterItem[];
-}) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2.5 text-[10px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <option value="">選択してください</option>
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.name}
-        </option>
-      ))}
-    </select>
   );
 }

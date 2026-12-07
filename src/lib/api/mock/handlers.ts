@@ -59,7 +59,14 @@ function toDetail(e: MockEmployee): EmployeeDetail {
     selfPR: e.selfPR,
     hobbyInfo: e.hobbyInfo,
     seat: seat
-      ? { id: seat.id, seatCode: seat.seatCode, floor: seat.floor, x: seat.x, y: seat.y }
+      ? {
+          id: seat.id,
+          locationId: seat.locationId,
+          seatCode: seat.seatCode,
+          floor: seat.floor,
+          x: seat.x,
+          y: seat.y,
+        }
       : null,
   };
 }
@@ -170,14 +177,18 @@ export function mockSearchEmployees(params: EmployeeSearchParams): EmployeeSearc
     })
     .map(toSummary);
 
-  // ページネーション（デザインの表示件数・ページ送りに対応）。
-  // 注: 仕様書に page / limit の定義が無いためフロント都合の暫定。バックエンドと要調整。
+  // ページネーション（AI_SPECIFICATION.md 4.2 の page / perPage）
   const totalCount = results.length;
-  const limit = params.limit;
-  if (!limit) return { totalCount, results };
+  const perPage = params.perPage ?? 20;
   const page = Math.max(1, params.page ?? 1);
-  const start = (page - 1) * limit;
-  return { totalCount, results: results.slice(start, start + limit) };
+  const start = (page - 1) * perPage;
+  return {
+    totalCount,
+    page,
+    perPage,
+    totalPages: Math.ceil(totalCount / perPage),
+    results: results.slice(start, start + perPage),
+  };
 }
 
 export function mockGetEmployee(id: string): EmployeeDetail | null {
