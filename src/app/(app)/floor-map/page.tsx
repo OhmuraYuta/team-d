@@ -1,8 +1,8 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { getLocations, getSeats } from "@/lib/api/masters";
 import { getEmployee } from "@/lib/api/employees";
@@ -14,8 +14,21 @@ import type { EmployeeDetail, FloorMapSeat, MasterItem } from "@/lib/types";
 const defaultFloor = "4F";
 
 export default function FloorMapPage() {
+  // useSearchParams を使うため Suspense で包む（Next.js の要件）
+  return (
+    <Suspense>
+      <FloorMapContent />
+    </Suspense>
+  );
+}
+
+function FloorMapContent() {
   const router = useRouter();
   const { user, isReady } = useAuth();
+  // 社員詳細の「座席表を見る」から来たときは ?employeeId= の社員の席を選んだ状態で開く
+  const focusEmployeeId = useSearchParams().get("employeeId");
+  /** 最初に座席を読み込んだときに選ぶ席と社員（使ったら空にする） */
+  const focusRef = useRef<{ seatCode: string; employee: EmployeeDetail } | null>(null);
   const [locations, setLocations] = useState<MasterItem[]>([]);
   const [locationId, setLocationId] = useState("");
   const [floor, setFloor] = useState(defaultFloor);
@@ -37,18 +50,29 @@ export default function FloorMapPage() {
     let cancelled = false;
     async function loadFloorData() {
       try {
-        const items = await getLocations();
+        const [items, focusEmployee] = await Promise.all([
+          getLocations(),
+          // 取得できなくても通常どおり先頭の拠点を表示する
+          focusEmployeeId ? getEmployee(focusEmployeeId).catch(() => null) : null,
+        ]);
         if (cancelled) return;
+        const focusSeat =
+          focusEmployee?.seat && items.some((item) => item.id === focusEmployee.seat?.locationId)
+            ? focusEmployee.seat
+            : null;
+        focusRef.current = focusEmployee && focusSeat ? { seatCode: focusSeat.seatCode, employee: focusEmployee } : null;
+        const initialLocationId = focusSeat?.locationId ?? items[0]?.id;
         setLocations(items);
-        if (items[0]) setLocationId(items[0].id);
+        if (initialLocationId) setLocationId(initialLocationId);
         const isDesktop = typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
-        setExpandedLocationIds(isDesktop && items[0] ? [items[0].id] : []);
+        setExpandedLocationIds(isDesktop && initialLocationId ? [initialLocationId] : []);
         const entries = await Promise.all(items.map(async (location) => [location.id, await getSeats(location.id)] as const));
         if (cancelled) return;
         const floors = Object.fromEntries(entries.map(([id, seats]) => [id, [...new Set(seats.map((seat) => seat.floor))]]));
         setFloorsByLocation(floors);
-        const firstLocationFloors = floors[items[0]?.id] ?? [];
-        if (firstLocationFloors[0] && !firstLocationFloors.includes(defaultFloor)) setFloor(firstLocationFloors[0]);
+        const initialFloors = (initialLocationId && floors[initialLocationId]) || [];
+        if (focusSeat && initialFloors.includes(focusSeat.floor)) setFloor(focusSeat.floor);
+        else if (initialFloors[0] && !initialFloors.includes(defaultFloor)) setFloor(initialFloors[0]);
       } catch (error) {
         if (!cancelled && error instanceof ApiError && error.status === 401) router.replace("/login");
       }
@@ -57,7 +81,7 @@ export default function FloorMapPage() {
     return () => {
       cancelled = true;
     };
-  }, [isReady, router, user]);
+  }, [focusEmployeeId, isReady, router, user]);
 
   const activeFloors = floorsByLocation[locationId] ?? [];
   const activeFloor = activeFloors.includes(floor) ? floor : activeFloors[0] ?? "";
@@ -73,6 +97,15 @@ export default function FloorMapPage() {
         if (cancelled) return;
         setApiSeats(seats);
         setLoadedFloorKey(targetKey);
+        // 指定された社員の席があればそれを選ぶ（最初の読み込みだけ）
+        const focus = focusRef.current;
+        focusRef.current = null;
+        const focusedSeat = focus && seats.find((seat) => seat.seatCode === focus.seatCode && seat.employee?.id === focus.employee.id);
+        if (focus && focusedSeat) {
+          setSelectedCode(focusedSeat.seatCode);
+          setSelectedEmployee(focus.employee);
+          return;
+        }
         const firstAssignedSeat = seats.find((seat) => seat.employee);
         if (!firstAssignedSeat?.employee) {
           setSelectedCode("");

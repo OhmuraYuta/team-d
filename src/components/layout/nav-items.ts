@@ -12,7 +12,6 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { label: "ホーム", href: "/", icon: "/images/icons/nav-home.svg" },
-  { label: "社員検索", href: "/employees", icon: "/images/icons/nav-search.svg" },
   { label: "フロアマップ", href: "/floor-map", icon: "/images/icons/nav-floormap.svg" },
   { label: "管理者メニュー", href: "/admin", icon: "/images/icons/nav-admin.svg", adminOnly: true },
 ];

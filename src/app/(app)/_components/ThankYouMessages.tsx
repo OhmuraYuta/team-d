@@ -38,7 +38,8 @@ export function ThankYouMessages() {
     <section className="rounded-lg border border-input bg-card shadow-card">
       <div className="flex items-center justify-between px-3 py-2.5">
         <h2 className="text-base">ありがとうメッセージ</h2>
-        <span className="text-xs">表示件数：{MAX_MESSAGES}件</span>
+        {/* 実際に表示している件数（最大5件）。読み込み中は出さない */}
+        {messages !== null && <span className="text-xs">表示件数：{shown.length}件</span>}
       </div>
 
       {messages === null ? (
