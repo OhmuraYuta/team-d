@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { TOKEN_COOKIE_NAME, verifyJwt } from "@/lib/jwt";
+import { clearTokenCookie, TOKEN_COOKIE_NAME, verifyJwt } from "@/lib/jwt";
 
 function getCorsHeaders(request: NextRequest): Headers {
   const origin = request.headers.get("origin");
@@ -32,9 +32,10 @@ export async function proxy(request: NextRequest) {
     return withCorsHeaders(new NextResponse(null, { status: 204 }), corsHeaders);
   }
 
-  // ログインAPIは未認証でも利用可能にする。
-  const isLoginRequest = pathname === "/api/v1/auth/login";
-  if (isLoginRequest) {
+  // ログイン・ログアウトAPIは未認証でも利用可能にする。
+  const isPublicAuthRequest =
+    pathname === "/api/v1/auth/login" || pathname === "/api/v1/auth/logout";
+  if (isPublicAuthRequest) {
     const response = NextResponse.next();
     return withCorsHeaders(response, corsHeaders);
   }
@@ -54,6 +55,9 @@ export async function proxy(request: NextRequest) {
       },
       { status: 401 }
     );
+    if (cookieToken || pathname === "/api/v1/auth/me") {
+      clearTokenCookie(response);
+    }
     return withCorsHeaders(response, corsHeaders);
   }
 
