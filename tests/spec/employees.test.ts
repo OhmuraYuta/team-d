@@ -254,7 +254,14 @@ describe("[4.2] GET /employees/:id 社員詳細", () => {
       ],
       selfPR: "フルスタックでのシステム開発が得意です。",
       hobbyInfo: "キャンプ、サイクリング",
-      seat: { id: ids.seat, seatCode: "A-12", floor: "3F", x: 25, y: 12 },
+      seat: {
+        id: ids.seat,
+        locationId: ids.center,
+        seatCode: "A-12",
+        floor: "3F",
+        x: 25,
+        y: 12,
+      },
     });
   });
 
