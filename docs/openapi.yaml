@@ -330,6 +330,11 @@ paths:
             type: string
           description: 資格名(部分一致)または資格ID
         - in: query
+          name: experience
+          schema:
+            type: string
+          description: 業務経験・役割 (employee_experiences.role_description の部分一致)
+        - in: query
           name: project
           schema:
             type: string

@@ -258,6 +258,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   - `positionId` (完全一致、UUIDv7値)
   - `skill` (部分一致またはUUIDv7値のリスト)
   - `credential` (部分一致またはUUIDv7値のリスト)
+  - `experience` (業務経験・役割 `employee_experiences.role_description`、部分一致)
   - `project` (過去担当プロジェクト名、部分一致)
   - `hobby` (趣味、部分一致)
   - `page` (ページ番号、1始まり、デフォルト `1`、最小 `1`)
