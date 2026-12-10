@@ -149,6 +149,22 @@ describe("[6.1] スライディングセッション（残り15分未満なら30
     expect(setCookie).toMatch(/HttpOnly/i);
     expect(setCookie).toMatch(/SameSite=Lax/i);
   });
+
+  it("残り15分以上のトークンでは不要な再発行を行わない", async () => {
+    const res = await runMiddleware(
+      makeRequest("/api/v1/employees", { cookie: await tokenExpiringIn(20 * 60) })
+    );
+    expect(isPassThrough(res)).toBe(true);
+    expect(tokenSetCookie(res)).toBeUndefined();
+  });
+
+  it("保護された画面への遷移でも残り15分未満なら新しい token Cookie が発行される", async () => {
+    const res = await runMiddleware(
+      makeRequest("/", { cookie: await tokenExpiringIn(10 * 60) })
+    );
+    expect(isPassThrough(res)).toBe(true);
+    expect(tokenSetCookie(res)).toBeDefined();
+  });
 });
 
 describe("[6.1] 画面遷移時の認証（未認証ならリダイレクト）", () => {

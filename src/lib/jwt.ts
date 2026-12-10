@@ -12,12 +12,22 @@ const encodedSecret = new TextEncoder().encode(JWT_SECRET);
 
 export const TOKEN_COOKIE_NAME = "token";
 export const TOKEN_MAX_AGE_SECONDS = 30 * 60; // 30分 (1800秒)
+export const TOKEN_SLIDING_THRESHOLD_SECONDS = 15 * 60; // 15分 (900秒)
+
+export type VerifiedJwtPayload = JwtCustomPayload & {
+  exp?: number;
+  iat?: number;
+};
 
 /**
  * JWT トークンを生成して署名します (有効期間: 30分)
  */
 export async function signJwt(payload: JwtCustomPayload): Promise<string> {
-  return new SignJWT({ ...payload })
+  return new SignJWT({
+    id: payload.id,
+    employeeId: payload.employeeId,
+    role: payload.role,
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("30m")
@@ -27,13 +37,55 @@ export async function signJwt(payload: JwtCustomPayload): Promise<string> {
 /**
  * JWT トークンを検証し、ペイロードを取り出します
  */
-export async function verifyJwt(token: string): Promise<JwtCustomPayload | null> {
+export async function verifyJwt(token: string): Promise<VerifiedJwtPayload | null> {
   try {
     const { payload } = await jwtVerify(token, encodedSecret);
-    return payload as unknown as JwtCustomPayload;
+    return payload as unknown as VerifiedJwtPayload;
   } catch {
     return null;
   }
+}
+
+/**
+ * レスポンスに token Cookie を設定します
+ */
+export function setTokenCookie(response: NextResponse, token: string): NextResponse {
+  response.cookies.set({
+    name: TOKEN_COOKIE_NAME,
+    value: token,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: TOKEN_MAX_AGE_SECONDS,
+  });
+  return response;
+}
+
+/**
+ * 残り有効期限が閾値未満の場合に新しい JWT を発行して Cookie を更新します
+ */
+export async function refreshSlidingSessionIfNeeded(
+  response: NextResponse,
+  user: VerifiedJwtPayload
+): Promise<NextResponse> {
+  if (typeof user.exp !== "number") {
+    return response;
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const remainingSeconds = user.exp - now;
+
+  if (remainingSeconds < TOKEN_SLIDING_THRESHOLD_SECONDS) {
+    const newToken = await signJwt({
+      id: user.id,
+      employeeId: user.employeeId,
+      role: user.role,
+    });
+    setTokenCookie(response, newToken);
+  }
+
+  return response;
 }
 
 /**

@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clearTokenCookie, TOKEN_COOKIE_NAME, verifyJwt } from "@/lib/jwt";
+import {
+  clearTokenCookie,
+  refreshSlidingSessionIfNeeded,
+  TOKEN_COOKIE_NAME,
+  verifyJwt,
+} from "@/lib/jwt";
 
 function getCorsHeaders(request: NextRequest): Headers {
   const origin = request.headers.get("origin");
@@ -65,6 +70,9 @@ export async function proxy(request: NextRequest) {
     }
 
     const response = NextResponse.next();
+    if (cookieToken) {
+      await refreshSlidingSessionIfNeeded(response, user);
+    }
     return withCorsHeaders(response, corsHeaders);
   }
 
@@ -92,7 +100,8 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  return refreshSlidingSessionIfNeeded(response, verifiedUser);
 }
 
 export const config = {

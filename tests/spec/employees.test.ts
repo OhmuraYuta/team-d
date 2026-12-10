@@ -106,11 +106,14 @@ const found = (body: { results: { employeeId: string }[] }) =>
   body.results.map((r) => r.employeeId).sort();
 
 describe("[4.2] GET /employees レスポンス形式", () => {
-  it("{ totalCount, results[] } を返し、各要素は仕様の9項目", async () => {
+  it("{ totalCount, page, perPage, totalPages, results[] } を返し、各要素は仕様の11項目", async () => {
     const { status, body } = await search("?employeeId=EMP001");
     expect(status).toBe(200);
     expect(body).toEqual({
       totalCount: 1,
+      page: 1,
+      perPage: 20,
+      totalPages: 1,
       results: [
         {
           id: ids.ohmura,
@@ -122,6 +125,8 @@ describe("[4.2] GET /employees レスポンス形式", () => {
           position: "チーフエンジニア",
           email: "yuta.ohmura@example.com",
           photoUrl: "/images/emp001.jpg",
+          skills: expect.arrayContaining(["React", "TypeScript"]),
+          credentials: expect.arrayContaining(["応用情報技術者", "AWS SAP"]),
         },
       ],
     });
@@ -133,8 +138,14 @@ describe("[4.2] GET /employees レスポンス形式", () => {
     expect(body.results).toHaveLength(3);
   });
 
-  it("該当なしなら { totalCount: 0, results: [] }", async () => {
-    expect((await search("?lastName=存在しない")).body).toEqual({ totalCount: 0, results: [] });
+  it("該当なしなら { totalCount: 0, page: 1, perPage: 20, totalPages: 0, results: [] }", async () => {
+    expect((await search("?lastName=存在しない")).body).toEqual({
+      totalCount: 0,
+      page: 1,
+      perPage: 20,
+      totalPages: 0,
+      results: [],
+    });
   });
 });
 
@@ -254,7 +265,14 @@ describe("[4.2] GET /employees/:id 社員詳細", () => {
       ],
       selfPR: "フルスタックでのシステム開発が得意です。",
       hobbyInfo: "キャンプ、サイクリング",
-      seat: { id: ids.seat, seatCode: "A-12", floor: "3F", x: 25, y: 12 },
+      seat: {
+        id: ids.seat,
+        locationId: ids.center,
+        seatCode: "A-12",
+        floor: "3F",
+        x: 25,
+        y: 12,
+      },
     });
   });
 
