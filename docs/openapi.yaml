@@ -436,6 +436,63 @@ paths:
                 $ref: '#/components/schemas/EmployeeDetail'
         '404':
           description: 指定された社員が見つからない場合
+
+  /employees/me/profile:
+    patch:
+      summary: ログイン中社員自身のプロフィール更新 (自己PR・趣味情報)
+      description: ログイン中の社員自身の自己PR (selfPR) および趣味情報 (hobbyInfo) を部分更新します。更新対象はJWTのログインユーザー自身に固定されます。
+      tags:
+        - Employees
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MyProfileUpdateInput'
+      responses:
+        '200':
+          description: プロフィール更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyProfileUpdateResponse'
+        '400':
+          description: バリデーションエラー (更新項目の未指定、許可外フィールドの指定、型不正、文字数上限超過など)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証・トークン期限切れ・該当社員が存在しない場合
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: アカウントロック状態
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: サーバー内部エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   
   /messages:
     post:
@@ -1060,6 +1117,46 @@ components:
         message:
           type: string
           example: 社員を登録しました。
+    MyProfileUpdateInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: 自身のプロフィール更新入力。selfPR・hobbyInfo のうち1項目以上を指定します（未指定の項目は現在の値を維持）。空文字または null 指定時はクリアされます。
+      properties:
+        selfPR:
+          type: string
+          nullable: true
+          maxLength: 1000
+          description: 自己PR (前後空白trim後最大1000文字。空文字またはnullでクリア)
+          example: フルスタックでのシステム開発が得意です。
+        hobbyInfo:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: 趣味情報 (前後空白trim後最大500文字。空文字またはnullでクリア)
+          example: キャンプ、サイクリング
+    MyProfileUpdateResponse:
+      type: object
+      required:
+        - success
+        - selfPR
+        - hobbyInfo
+        - message
+      properties:
+        success:
+          type: boolean
+          example: true
+        selfPR:
+          type: string
+          description: 更新後の自己PR (未設定時は空文字)
+          example: フルスタックでのシステム開発が得意です。
+        hobbyInfo:
+          type: string
+          description: 更新後の趣味情報 (未設定時は空文字)
+          example: キャンプ、サイクリング
+        message:
+          type: string
+          example: プロフィールを更新しました。
 
   securitySchemes:
     cookieAuth:

@@ -21,7 +21,7 @@
 
 | ロール名 | ID | 権限範囲 |
 | :--- | :--- | :--- |
-| **一般社員** | `EMPLOYEE` | 自身のプロフィールの閲覧、他社員の検索・詳細閲覧、フロアマップ表示、ありがとうメッセージの送信・閲覧、自身のパスワード変更 |
+| **一般社員** | `EMPLOYEE` | 自身のプロフィールの閲覧・一部編集（自己PR・趣味情報）、他社員の検索・詳細閲覧、フロアマップ表示、ありがとうメッセージの送信・閲覧、自身のパスワード変更 |
 | **管理者** | `ADMIN` | 一般社員の権限に加え、ユーザーの追加・削除、アカウントロック解除、ログイン試行回数の設定変更、全社員情報のCRUD（登録・更新・削除） |
 
 ---
@@ -330,6 +330,43 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   }
   ```
 
+#### `PATCH /employees/me/profile`
+- **概要**: ログイン中の社員自身のプロフィール（自己PR・趣味情報）の部分更新。更新対象は常にJWTペイロードの `id`（ログインユーザー自身）に固定する。
+- **認証**: 必須（`token` Cookie または `Authorization: Bearer <JWT>`）。`EMPLOYEE` / `ADMIN` いずれのロールでも利用可能。
+- **Request Body**:
+  ```json
+  {
+    "selfPR": "フルスタックでのシステム開発が得意です。",
+    "hobbyInfo": "キャンプ、サイクリング"
+  }
+  ```
+  - `selfPR`（任意、文字列または `null`、`trim()` 後最大 `1000` 文字）: 自己PR
+  - `hobbyInfo`（任意、文字列または `null`、`trim()` 後最大 `500` 文字）: 趣味情報
+  - **バリデーション・更新仕様**:
+    - `selfPR`、`hobbyInfo` のうち少なくとも1項目以上の指定を必須とする（省略した項目は現在のDB値を維持する）。
+    - `selfPR`、`hobbyInfo` 以外の未知のフィールドが含まれる場合は `400 Bad Request` とする。
+    - 文字列は前後の空白を `trim()` し、空文字列 `""` または `null` が指定された場合は DB 上 `NULL` に更新（クリア）する。あわせて `updated_at = CURRENT_TIMESTAMP` に更新する。
+- **Response (Success 200)**: 更新後の `selfPR`・`hobbyInfo` を返却する（`GET /employees/:id` と同様、DB 上 `NULL` の項目は空文字列 `""` として返却）。
+  ```json
+  {
+    "success": true,
+    "selfPR": "フルスタックでのシステム開発が得意です。",
+    "hobbyInfo": "キャンプ、サイクリング",
+    "message": "プロフィールを更新しました。"
+  }
+  ```
+- **Response (Bad Request 400)**: JSON形式不正、更新項目が未指定、許可外フィールドの指定、型不正、または文字数上限超過の場合。
+  ```json
+  {
+    "success": false,
+    "error": "BAD_REQUEST",
+    "message": "更新する項目を1つ以上指定してください。"
+  }
+  ```
+- **Response (Unauthorized 401)**: 未認証・トークン不正/期限切れ、または該当社員がDB上に存在しない場合（削除済み等。`token` Cookie を削除する `Set-Cookie` を返却）。
+- **Response (Locked 403)**: トークン発行後にアカウントがロック（`is_locked = TRUE`）されていた場合（`error: "ACCOUNT_LOCKED"`、`token` Cookie を削除する `Set-Cookie` を返却）。
+- **Response (500)**: サーバー内部エラー（`error: "INTERNAL_SERVER_ERROR"`）。
+
 ---
 
 ### 4.3 ありがとうメッセージ
@@ -450,6 +487,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 ### 5.3 社員詳細画面
 - **要素**:
   - 社員の基本情報、顔写真、スキル/資格タグ、過去プロジェクトのタイムライン表示、自己PR、趣味情報。
+  - **プロフィール編集（自身の詳細画面のみ）**: ログイン中の社員自身の詳細画面を表示している場合、自己PRおよび趣味情報を編集・保存（`PATCH /employees/me/profile`）できるUIを提供。
   - **「ありがとうを伝える」送信フォーム**: この画面から直接その社員に対してメッセージを送信できるテキストエリアを設置。
   - **「座席を確認する」ボタン**: クリックすると、その社員の座席が強調されたフロアマップ画面へ遷移。
 
