@@ -21,7 +21,7 @@
 
 | ロール名 | ID | 権限範囲 |
 | :--- | :--- | :--- |
-| **一般社員** | `EMPLOYEE` | 自身のプロフィールの閲覧、他社員の検索・詳細閲覧、フロアマップ表示、ありがとうメッセージの送信・閲覧、自身のパスワード変更 |
+| **一般社員** | `EMPLOYEE` | 自身のプロフィールの閲覧・一部編集（自己PR・趣味情報）、他社員の検索・詳細閲覧、フロアマップ表示、ありがとうメッセージの送信・閲覧、自身のパスワード変更 |
 | **管理者** | `ADMIN` | 一般社員の権限に加え、ユーザーの追加・削除、アカウントロック解除、ログイン試行回数の設定変更、全社員情報のCRUD（登録・更新・削除） |
 
 ---
@@ -97,13 +97,23 @@ CREATE TABLE employees (
     FOREIGN KEY(seat_id) REFERENCES seats(id) ON DELETE SET NULL
 );
 
--- 5. スキル・資格テーブル (多対多のためのマスタ)
+-- 5. スキル・資格・業務経験・過去プロジェクトテーブル (多対多のためのマスタ)
 CREATE TABLE skills (
     id UUID PRIMARY KEY, -- UUIDv7
     name VARCHAR(255) NOT NULL UNIQUE
 );
 
 CREATE TABLE credentials ( -- 資格
+    id UUID PRIMARY KEY, -- UUIDv7
+    name VARCHAR(255) NOT NULL UNIQUE
+);
+
+CREATE TABLE experiences ( -- 業務経験
+    id UUID PRIMARY KEY, -- UUIDv7
+    name VARCHAR(255) NOT NULL UNIQUE
+);
+
+CREATE TABLE projects ( -- 過去プロジェクト
     id UUID PRIMARY KEY, -- UUIDv7
     name VARCHAR(255) NOT NULL UNIQUE
 );
@@ -126,15 +136,24 @@ CREATE TABLE employee_credentials (
     FOREIGN KEY(credential_id) REFERENCES credentials(id) ON DELETE CASCADE
 );
 
--- 8. 業務経験・プロジェクト履歴テーブル
+-- 8. 社員-業務経験中間テーブル
 CREATE TABLE employee_experiences (
-    id UUID PRIMARY KEY, -- UUIDv7
-    employee_id UUID NOT NULL,
-    project_name VARCHAR(255) NOT NULL, -- プロジェクト名・業務内容
-    role_description VARCHAR(255), -- 役割
+    employee_id UUID,
+    experience_id UUID,
+    PRIMARY KEY (employee_id, experience_id),
+    FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE,
+    FOREIGN KEY(experience_id) REFERENCES experiences(id) ON DELETE CASCADE
+);
+
+-- 8.5. 社員-過去プロジェクト中間テーブル (従業員ごとの参画期間を保持)
+CREATE TABLE employee_projects (
+    employee_id UUID,
+    project_id UUID,
     start_date DATE,
     end_date DATE,
-    FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE
+    PRIMARY KEY (employee_id, project_id),
+    FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE,
+    FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
 );
 
 -- 9. ありがとうメッセージテーブル
@@ -256,9 +275,10 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   - `departmentId` (完全一致、UUIDv7値)
   - `locationId` (完全一致、UUIDv7値)
   - `positionId` (完全一致、UUIDv7値)
-  - `skill` (部分一致またはUUIDv7値のリスト)
-  - `credential` (部分一致またはUUIDv7値のリスト)
-  - `project` (過去担当プロジェクト名、部分一致)
+  - `skill` (UUIDv7値の配列、AND条件。例: `?skill=<uuid1>&skill=<uuid2>`)
+  - `credential` (UUIDv7値の配列、AND条件。例: `?credential=<uuid1>&credential=<uuid2>`)
+  - `experience` (UUIDv7値の配列、AND条件。例: `?experience=<uuid1>&experience=<uuid2>`)
+  - `project` (UUIDv7値の配列、AND条件。例: `?project=<uuid1>&project=<uuid2>`)
   - `hobby` (趣味、部分一致)
   - `page` (ページ番号、1始まり、デフォルト `1`、最小 `1`)
   - `perPage` (1ページあたりの件数、デフォルト `20`、最小 `1`、最大 `100`)
@@ -290,7 +310,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   }
   ```
 - ※ `skills` / `credentials` は `GET /employees/:id` と同形式の名称配列（`string[]`）で返却する。
-- **Response (400)**: `page` / `perPage` が数値範囲外など不正な場合。
+- **Response (400)**: `page` / `perPage` が数値範囲外、または `departmentId` / `locationId` / `positionId` / `skill` / `credential` / `experience` / `project` に有効な UUIDv7 以外の値が指定された場合。
 
 #### `GET /employees/:id`
 - **概要**: 社員詳細情報の取得（`:id` は UUIDv7）。
@@ -308,10 +328,10 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
     "photoUrl": "/images/emp001.jpg",
     "skills": ["React", "TypeScript", "Node.js"],
     "credentials": ["応用情報技術者", "AWS SAP"],
-    "experiences": [
+    "experiences": ["システム設計", "チームリード", "要件定義"],
+    "projects": [
       {
-        "projectName": "新製品制御システム開発",
-        "roleDescription": "リード開発者",
+        "name": "新製品制御システム開発",
         "startDate": "2025-04-01",
         "endDate": "2026-03-31"
       }
@@ -328,6 +348,45 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
     }
   }
   ```
+- ※ `skills` / `credentials` / `experiences` はそれぞれのマスタ名称配列（`string[]`、`ORDER BY name`）で返却する。
+- ※ `projects` は参画プロジェクト一覧（`{ name, startDate, endDate }[]`、`startDate` / `endDate` は `YYYY-MM-DD` または `null`、`ORDER BY start_date DESC NULLS LAST, name, id`）で返却する。
+
+#### `PATCH /employees/me/profile`
+- **概要**: ログイン中の社員自身のプロフィール（自己PR・趣味情報）の部分更新。更新対象は常にJWTペイロードの `id`（ログインユーザー自身）に固定する。
+- **認証**: 必須（`token` Cookie または `Authorization: Bearer <JWT>`）。`EMPLOYEE` / `ADMIN` いずれのロールでも利用可能。
+- **Request Body**:
+  ```json
+  {
+    "selfPR": "フルスタックでのシステム開発が得意です。",
+    "hobbyInfo": "キャンプ、サイクリング"
+  }
+  ```
+  - `selfPR`（任意、文字列または `null`、`trim()` 後最大 `1000` 文字）: 自己PR
+  - `hobbyInfo`（任意、文字列または `null`、`trim()` 後最大 `500` 文字）: 趣味情報
+  - **バリデーション・更新仕様**:
+    - `selfPR`、`hobbyInfo` のうち少なくとも1項目以上の指定を必須とする（省略した項目は現在のDB値を維持する）。
+    - `selfPR`、`hobbyInfo` 以外の未知のフィールドが含まれる場合は `400 Bad Request` とする。
+    - 文字列は前後の空白を `trim()` し、空文字列 `""` または `null` が指定された場合は DB 上 `NULL` に更新（クリア）する。あわせて `updated_at = CURRENT_TIMESTAMP` に更新する。
+- **Response (Success 200)**: 更新後の `selfPR`・`hobbyInfo` を返却する（`GET /employees/:id` と同様、DB 上 `NULL` の項目は空文字列 `""` として返却）。
+  ```json
+  {
+    "success": true,
+    "selfPR": "フルスタックでのシステム開発が得意です。",
+    "hobbyInfo": "キャンプ、サイクリング",
+    "message": "プロフィールを更新しました。"
+  }
+  ```
+- **Response (Bad Request 400)**: JSON形式不正、更新項目が未指定、許可外フィールドの指定、型不正、または文字数上限超過の場合。
+  ```json
+  {
+    "success": false,
+    "error": "BAD_REQUEST",
+    "message": "更新する項目を1つ以上指定してください。"
+  }
+  ```
+- **Response (Unauthorized 401)**: 未認証・トークン不正/期限切れ、または該当社員がDB上に存在しない場合（削除済み等。`token` Cookie を削除する `Set-Cookie` を返却）。
+- **Response (Locked 403)**: トークン発行後にアカウントがロック（`is_locked = TRUE`）されていた場合（`error: "ACCOUNT_LOCKED"`、`token` Cookie を削除する `Set-Cookie` を返却）。
+- **Response (500)**: サーバー内部エラー（`error: "INTERNAL_SERVER_ERROR"`）。
 
 ---
 
@@ -369,7 +428,9 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 ### 4.4 管理者機能
 
 #### `POST /admin/employees` (新規登録) / `PUT /admin/employees/:id` (更新) / `DELETE /admin/employees/:id` (削除)
-- **概要**: 人事部（管理者）による社員情報の制御。
+- **概要**: 人事部（管理者）による社員情報の制御（リクエスト・レスポンスの詳細は `docs/openapi.yaml` に準拠）。
+  - `skills` / `credentials` / `experiences` は各マスタの `id`（UUIDv7）配列（`string[]`）で指定する。
+  - `projects` は `{ projectId, startDate?, endDate? }[]`（`projectId` は `projects.id` の UUIDv7、`startDate` / `endDate` は `YYYY-MM-DD` または `null` / 省略可。両方指定時は `startDate <= endDate`、同一社員に対する `projectId` の重複指定は不可）で指定する。
 
 #### `POST /admin/users/:id/unlock`
 - **概要**: 指定した社員のアカウントロックを解除する。失敗回数を0にリセット。
@@ -379,9 +440,9 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 ---
 
-### 4.5 マスタ系（部署・拠点・役職）
+### 4.5 マスタ系（部署・拠点・役職・スキル・資格・業務経験・過去プロジェクト）
 
-検索フォームや管理画面のプルダウン選択肢として使用するマスタ一覧取得API。いずれも認証必須、`[{ id, name }]` を `name, id` 順で返却する。
+検索フォームや管理画面の選択肢として使用するマスタ一覧取得API。いずれも認証必須、`[{ id, name }]` を `name, id` 順で返却する。
 
 #### `GET /departments`
 - **概要**: 部署一覧の取得。社員検索フォームの部署プルダウン、管理画面の部署選択肢として使用する。
@@ -425,6 +486,62 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 - **Response (401)**: 未認証。
 - **Response (500)**: 取得失敗（例: `INTERNAL_SERVER_ERROR`）。
 
+#### `GET /skills`
+- **概要**: スキル一覧の取得。社員検索フォームのスキル選択、管理画面のスキル選択肢として使用する。
+- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **Response (200)**:
+  ```json
+  [
+    { "id": "01907d72-b7b5-7798-8cd3-4927b233a0c2", "name": "React" },
+    { "id": "01907d72-f12a-7abc-bcde-1234567890ab", "name": "TypeScript" }
+  ]
+  ```
+  - `id` は UUIDv7、`name` はスキル名。一覧は `ORDER BY name, id` で返却する。
+- **Response (401)**: 未認証。
+- **Response (500)**: 取得失敗（例: `INTERNAL_SERVER_ERROR`）。
+
+#### `GET /credentials`
+- **概要**: 資格一覧の取得。社員検索フォームの資格選択、管理画面の資格選択肢として使用する。
+- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **Response (200)**:
+  ```json
+  [
+    { "id": "01907d72-b7b5-7798-8cd3-4927b233a0c2", "name": "AWS SAP" },
+    { "id": "01907d72-f12a-7abc-bcde-1234567890ab", "name": "応用情報技術者" }
+  ]
+  ```
+  - `id` は UUIDv7、`name` は資格名。一覧は `ORDER BY name, id` で返却する。
+- **Response (401)**: 未認証。
+- **Response (500)**: 取得失敗（例: `INTERNAL_SERVER_ERROR`）。
+
+#### `GET /experiences`
+- **概要**: 業務経験一覧の取得。社員検索フォームの業務経験選択、管理画面の業務経験選択肢として使用する。
+- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **Response (200)**:
+  ```json
+  [
+    { "id": "01907d72-b7b5-7798-8cd3-4927b233a0c2", "name": "システム設計" },
+    { "id": "01907d72-f12a-7abc-bcde-1234567890ab", "name": "要件定義" }
+  ]
+  ```
+  - `id` は UUIDv7、`name` は業務経験名。一覧は `ORDER BY name, id` で返却する。
+- **Response (401)**: 未認証。
+- **Response (500)**: 取得失敗（例: `INTERNAL_SERVER_ERROR`）。
+
+#### `GET /projects`
+- **概要**: 過去プロジェクト一覧の取得。社員検索フォームの過去担当プロジェクト選択、管理画面の過去プロジェクト選択肢として使用する。
+- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **Response (200)**:
+  ```json
+  [
+    { "id": "01907d72-b7b5-7798-8cd3-4927b233a0c2", "name": "社内ポータル刷新" },
+    { "id": "01907d72-f12a-7abc-bcde-1234567890ab", "name": "新製品制御システム開発" }
+  ]
+  ```
+  - `id` は UUIDv7、`name` はプロジェクト名。一覧は `ORDER BY name, id` で返却する。
+- **Response (401)**: 未認証。
+- **Response (500)**: 取得失敗（例: `INTERNAL_SERVER_ERROR`）。
+
 - ※ 座席一覧 `GET /seats` の詳細は `docs/openapi.yaml` の定義に準拠する。
 
 
@@ -441,14 +558,15 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 ### 5.2 トップ画面
 - **要素**:
-  1. **社員簡易検索フォーム**: 姓、名、部署、拠点、スキル、資格、役職などによる複合検索。
+  1. **社員簡易検索フォーム**: 姓、名、部署、拠点、役職、スキル、資格、業務経験、過去担当プロジェクトなどによる複合検索。
   2. **ありがとうメッセージタイムライン**: 最新のメッセージ5件をカード形式でフェードイン等のマイクロアニメーションを伴って自然に表示。
 - **デザイン要件**:
   - フロンティア精機の「機械・テクノロジー」をイメージした、洗練されたダークモードまたはクリーンなHSLブルーを基調としたモダンなUI。
 
 ### 5.3 社員詳細画面
 - **要素**:
-  - 社員の基本情報、顔写真、スキル/資格タグ、過去プロジェクトのタイムライン表示、自己PR、趣味情報。
+  - 社員の基本情報、顔写真、スキル/資格タグ、業務経験一覧、過去プロジェクト（参画期間付き）の表示、自己PR、趣味情報。
+  - **プロフィール編集（自身の詳細画面のみ）**: ログイン中の社員自身の詳細画面を表示している場合、自己PRおよび趣味情報を編集・保存（`PATCH /employees/me/profile`）できるUIを提供。
   - **「ありがとうを伝える」送信フォーム**: この画面から直接その社員に対してメッセージを送信できるテキストエリアを設置。
   - **「座席を確認する」ボタン**: クリックすると、その社員の座席が強調されたフロアマップ画面へ遷移。
 

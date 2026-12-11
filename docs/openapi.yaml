@@ -228,6 +228,130 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /skills:
+    get:
+      summary: スキル一覧の取得
+      description: 社員検索フォームや管理画面のスキル選択肢として利用するスキル一覧を取得します。
+      tags:
+        - Masters
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: スキル一覧 (name, id 順)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 取得失敗
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /credentials:
+    get:
+      summary: 資格一覧の取得
+      description: 社員検索フォームや管理画面の資格選択肢として利用する資格一覧を取得します。
+      tags:
+        - Masters
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 資格一覧 (name, id 順)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Credential'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 取得失敗
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /experiences:
+    get:
+      summary: 業務経験一覧の取得
+      description: 社員検索フォームや管理画面の業務経験選択肢として利用する業務経験一覧を取得します。
+      tags:
+        - Masters
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 業務経験一覧 (name, id 順)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Experience'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 取得失敗
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /projects:
+    get:
+      summary: 過去プロジェクト一覧の取得
+      description: 社員検索フォームや管理画面の過去プロジェクト選択肢として利用する過去プロジェクト一覧を取得します。
+      tags:
+        - Masters
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 過去プロジェクト一覧 (name, id 順)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Project'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 取得失敗
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /seats:
     get:
       summary: 座席一覧の取得
@@ -321,19 +445,44 @@ paths:
           description: 役職ID (完全一致、UUIDv7)
         - in: query
           name: skill
+          style: form
+          explode: true
           schema:
-            type: string
-          description: スキル名(部分一致)またはスキルID
+            type: array
+            items:
+              type: string
+              format: uuid
+          description: スキルID (UUIDv7) の配列。複数指定時はすべてを保有する社員に絞り込みます (AND条件)。
         - in: query
           name: credential
+          style: form
+          explode: true
           schema:
-            type: string
-          description: 資格名(部分一致)または資格ID
+            type: array
+            items:
+              type: string
+              format: uuid
+          description: 資格ID (UUIDv7) の配列。複数指定時はすべてを保有する社員に絞り込みます (AND条件)。
+        - in: query
+          name: experience
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+          description: 業務経験ID (UUIDv7) の配列。複数指定時はすべてを保有する社員に絞り込みます (AND条件)。
         - in: query
           name: project
+          style: form
+          explode: true
           schema:
-            type: string
-          description: 過去担当プロジェクト名 (部分一致)
+            type: array
+            items:
+              type: string
+              format: uuid
+          description: 過去プロジェクトID (UUIDv7) の配列。複数指定時はすべてに参画経験がある社員に絞り込みます (AND条件)。
         - in: query
           name: hobby
           schema:
@@ -393,7 +542,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/EmployeeSearchResult'
         '400':
-          description: ページパラメーターが不正 (page/perPageが範囲外など)
+          description: クエリパラメーターが不正 (page/perPageが範囲外、UUIDv7形式不正など)
           content:
             application/json:
               schema:
@@ -431,6 +580,63 @@ paths:
                 $ref: '#/components/schemas/EmployeeDetail'
         '404':
           description: 指定された社員が見つからない場合
+
+  /employees/me/profile:
+    patch:
+      summary: ログイン中社員自身のプロフィール更新 (自己PR・趣味情報)
+      description: ログイン中の社員自身の自己PR (selfPR) および趣味情報 (hobbyInfo) を部分更新します。更新対象はJWTのログインユーザー自身に固定されます。
+      tags:
+        - Employees
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MyProfileUpdateInput'
+      responses:
+        '200':
+          description: プロフィール更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyProfileUpdateResponse'
+        '400':
+          description: バリデーションエラー (更新項目の未指定、許可外フィールドの指定、型不正、文字数上限超過など)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証・トークン期限切れ・該当社員が存在しない場合
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: アカウントロック状態
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: サーバー内部エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   
   /messages:
     post:
@@ -699,6 +905,100 @@ components:
         name:
           type: string
           example: チーフエンジニア
+    Skill:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: スキルID (UUIDv7)
+        name:
+          type: string
+          example: React
+    Credential:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 資格ID (UUIDv7)
+        name:
+          type: string
+          example: 応用情報技術者
+    Experience:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 業務経験ID (UUIDv7)
+        name:
+          type: string
+          example: 要件定義
+    Project:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 過去プロジェクトID (UUIDv7)
+        name:
+          type: string
+          example: 新製品制御システム開発
+    EmployeeProject:
+      type: object
+      required:
+        - name
+        - startDate
+        - endDate
+      properties:
+        name:
+          type: string
+          description: プロジェクト名
+          example: 新製品制御システム開発
+        startDate:
+          type: string
+          format: date
+          nullable: true
+          description: 参画開始日 (YYYY-MM-DD、未設定時は null)
+          example: '2025-04-01'
+        endDate:
+          type: string
+          format: date
+          nullable: true
+          description: 参画終了日 (YYYY-MM-DD、進行中・未設定時は null)
+          example: '2026-03-31'
+    EmployeeProjectInput:
+      type: object
+      required:
+        - projectId
+      properties:
+        projectId:
+          type: string
+          format: uuid
+          description: 過去プロジェクトID (UUIDv7)
+        startDate:
+          type: string
+          format: date
+          nullable: true
+          description: 参画開始日 (YYYY-MM-DD)
+        endDate:
+          type: string
+          format: date
+          nullable: true
+          description: 参画終了日 (YYYY-MM-DD)
     FloorMapSeat:
       type: object
       required:
@@ -860,19 +1160,14 @@ components:
             type: string
         experiences:
           type: array
+          description: 業務経験名の配列 (name 昇順)
           items:
-            type: object
-            properties:
-              projectName:
-                type: string
-              roleDescription:
-                type: string
-              startDate:
-                type: string
-                format: date
-              endDate:
-                type: string
-                format: date
+            type: string
+        projects:
+          type: array
+          description: 過去プロジェクト参画履歴の配列
+          items:
+            $ref: '#/components/schemas/EmployeeProject'
         selfPR:
           type: string
         hobbyInfo:
@@ -968,19 +1263,15 @@ components:
             format: uuid
         experiences:
           type: array
+          description: 業務経験ID (UUIDv7) の配列
           items:
-            type: object
-            properties:
-              projectName:
-                type: string
-              roleDescription:
-                type: string
-              startDate:
-                type: string
-                format: date
-              endDate:
-                type: string
-                format: date
+            type: string
+            format: uuid
+        projects:
+          type: array
+          description: 過去プロジェクト参画履歴の配列 (同一社員に対する projectId の重複指定は不可)
+          items:
+            $ref: '#/components/schemas/EmployeeProjectInput'
     EmployeeUpdateInput:
       type: object
       properties:
@@ -1029,19 +1320,15 @@ components:
             format: uuid
         experiences:
           type: array
+          description: 業務経験ID (UUIDv7) の配列
           items:
-            type: object
-            properties:
-              projectName:
-                type: string
-              roleDescription:
-                type: string
-              startDate:
-                type: string
-                format: date
-              endDate:
-                type: string
-                format: date
+            type: string
+            format: uuid
+        projects:
+          type: array
+          description: 過去プロジェクト参画履歴の配列 (同一社員に対する projectId の重複指定は不可)
+          items:
+            $ref: '#/components/schemas/EmployeeProjectInput'
     EmployeeCreateResponse:
       type: object
       properties:
@@ -1055,6 +1342,46 @@ components:
         message:
           type: string
           example: 社員を登録しました。
+    MyProfileUpdateInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: 自身のプロフィール更新入力。selfPR・hobbyInfo のうち1項目以上を指定します（未指定の項目は現在の値を維持）。空文字または null 指定時はクリアされます。
+      properties:
+        selfPR:
+          type: string
+          nullable: true
+          maxLength: 1000
+          description: 自己PR (前後空白trim後最大1000文字。空文字またはnullでクリア)
+          example: フルスタックでのシステム開発が得意です。
+        hobbyInfo:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: 趣味情報 (前後空白trim後最大500文字。空文字またはnullでクリア)
+          example: キャンプ、サイクリング
+    MyProfileUpdateResponse:
+      type: object
+      required:
+        - success
+        - selfPR
+        - hobbyInfo
+        - message
+      properties:
+        success:
+          type: boolean
+          example: true
+        selfPR:
+          type: string
+          description: 更新後の自己PR (未設定時は空文字)
+          example: フルスタックでのシステム開発が得意です。
+        hobbyInfo:
+          type: string
+          description: 更新後の趣味情報 (未設定時は空文字)
+          example: キャンプ、サイクリング
+        message:
+          type: string
+          example: プロフィールを更新しました。
 
   securitySchemes:
     cookieAuth:
