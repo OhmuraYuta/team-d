@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { uuidv7 } from "uuidv7";
 import { requireAdmin } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { ErrorResponse } from "@/lib/types/auth";
-import { EmployeeExperienceInput } from "@/lib/types/employee";
+import { EmployeeProjectInput } from "@/lib/types/employee";
 import { EmployeeFormError, parseEmployeeRequest } from "@/lib/api/employee-form";
 import {
   commitTempEmployeePhoto,
@@ -27,7 +26,8 @@ type EmployeeUpdateInput = {
   hobbyInfo?: string | null;
   skills?: string[];
   credentials?: string[];
-  experiences?: EmployeeExperienceInput[];
+  experiences?: string[];
+  projects?: EmployeeProjectInput[];
 };
 
 type EmployeeColumn =
@@ -44,6 +44,7 @@ type EmployeeColumn =
   | "hobby_info";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const allowedFields = new Set([
   "lastName",
@@ -60,6 +61,7 @@ const allowedFields = new Set([
   "skills",
   "credentials",
   "experiences",
+  "projects",
 ]);
 
 function badRequest(message: string) {
@@ -190,42 +192,53 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     updates.push({ column, value: typeof value === "string" ? value.trim() || null : null });
   }
 
-  for (const field of ["skills", "credentials"] as const) {
+  for (const field of ["skills", "credentials", "experiences"] as const) {
     if (!has(field)) continue;
     const values = body[field];
     if (
       !Array.isArray(values) ||
-      values.some((value) => typeof value !== "string" || !uuidPattern.test(value))
+      values.some((value) => typeof value !== "string" || !uuidV7Pattern.test(value))
     ) {
-      return badRequest(`${field}はUUID文字列の配列で指定してください。`);
+      return badRequest(`${field}はUUIDv7文字列の配列で指定してください。`);
     }
   }
 
-  if (has("experiences")) {
-    if (
-      !Array.isArray(body.experiences) ||
-      body.experiences.some((experience) => {
-        if (!isRecord(experience)) return true;
-        if (typeof experience.projectName !== "string" || experience.projectName.trim() === "")
-          return true;
-        if (
-          experience.roleDescription !== undefined &&
-          experience.roleDescription !== null &&
-          typeof experience.roleDescription !== "string"
-        ) {
-          return true;
-        }
-        return ["startDate", "endDate"].some((field) => {
-          const value = experience[field];
-          return (
-            value !== undefined &&
-            value !== null &&
-            (typeof value !== "string" || !isValidDate(value))
-          );
-        });
-      })
-    ) {
-      return badRequest("experiencesの形式が不正です。日付はYYYY-MM-DD形式で指定してください。");
+  let normalizedProjects:
+    | { projectId: string; startDate: string | null; endDate: string | null }[]
+    | null = null;
+  if (has("projects")) {
+    if (!Array.isArray(body.projects)) {
+      return badRequest("projectsは配列で指定してください。");
+    }
+    const seenProjectIds = new Set<string>();
+    normalizedProjects = [];
+    for (const project of body.projects) {
+      if (!isRecord(project)) {
+        return badRequest("projectsの形式が不正です。");
+      }
+      if (typeof project.projectId !== "string" || !uuidV7Pattern.test(project.projectId)) {
+        return badRequest("projectsのprojectIdには有効なUUIDv7を指定してください。");
+      }
+      const key = project.projectId.toLowerCase();
+      if (seenProjectIds.has(key)) {
+        return badRequest("projectsに同じprojectIdを重複して指定することはできません。");
+      }
+      seenProjectIds.add(key);
+
+      const startDate =
+        project.startDate === undefined || project.startDate === null ? null : project.startDate;
+      const endDate =
+        project.endDate === undefined || project.endDate === null ? null : project.endDate;
+      if (
+        (startDate !== null && (typeof startDate !== "string" || !isValidDate(startDate))) ||
+        (endDate !== null && (typeof endDate !== "string" || !isValidDate(endDate)))
+      ) {
+        return badRequest("projectsの日付はYYYY-MM-DD形式で指定してください。");
+      }
+      if (startDate !== null && endDate !== null && startDate > endDate) {
+        return badRequest("projectsのstartDateはendDate以前の日付を指定してください。");
+      }
+      normalizedProjects.push({ projectId: project.projectId, startDate, endDate });
     }
   }
 
@@ -318,7 +331,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     if (has("skills")) {
       await client.query("DELETE FROM employee_skills WHERE employee_id = $1", [id]);
-      for (const skillId of body.skills!) {
+      for (const skillId of new Set(body.skills!)) {
         await client.query("INSERT INTO employee_skills (employee_id, skill_id) VALUES ($1, $2)", [
           id,
           skillId,
@@ -328,7 +341,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     if (has("credentials")) {
       await client.query("DELETE FROM employee_credentials WHERE employee_id = $1", [id]);
-      for (const credentialId of body.credentials!) {
+      for (const credentialId of new Set(body.credentials!)) {
         await client.query(
           "INSERT INTO employee_credentials (employee_id, credential_id) VALUES ($1, $2)",
           [id, credentialId]
@@ -338,19 +351,21 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     if (has("experiences")) {
       await client.query("DELETE FROM employee_experiences WHERE employee_id = $1", [id]);
-      for (const experience of body.experiences!) {
+      for (const experienceId of new Set(body.experiences!)) {
         await client.query(
-          `INSERT INTO employee_experiences (
-            id, employee_id, project_name, role_description, start_date, end_date
-          ) VALUES ($1, $2, $3, $4, $5, $6)`,
-          [
-            uuidv7(),
-            id,
-            experience.projectName.trim(),
-            experience.roleDescription?.trim() || null,
-            experience.startDate || null,
-            experience.endDate || null,
-          ]
+          "INSERT INTO employee_experiences (employee_id, experience_id) VALUES ($1, $2)",
+          [id, experienceId]
+        );
+      }
+    }
+
+    if (normalizedProjects !== null) {
+      await client.query("DELETE FROM employee_projects WHERE employee_id = $1", [id]);
+      for (const project of normalizedProjects) {
+        await client.query(
+          `INSERT INTO employee_projects (employee_id, project_id, start_date, end_date)
+           VALUES ($1, $2, $3, $4)`,
+          [id, project.projectId, project.startDate, project.endDate]
         );
       }
     }
@@ -389,7 +404,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     if (isDatabaseError(error)) {
       if (error.code === "23503") {
-        return badRequest("指定された部署、拠点、役職、座席、スキル、または資格が存在しません。");
+        return badRequest(
+          "指定された部署、拠点、役職、座席、スキル、資格、業務経験、または過去プロジェクトが存在しません。"
+        );
       }
       if (error.code === "23505") {
         return NextResponse.json<ErrorResponse>(

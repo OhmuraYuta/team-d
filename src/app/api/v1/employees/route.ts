@@ -23,6 +23,13 @@ function getQueryParam(request: NextRequest, name: string): string | undefined {
   return value ? value : undefined;
 }
 
+function getQueryParamList(request: NextRequest, name: string): string[] {
+  return request.nextUrl.searchParams
+    .getAll(name)
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+}
+
 export async function GET(request: NextRequest) {
   const employeeId = getQueryParam(request, "employeeId");
   const lastName = getQueryParam(request, "lastName");
@@ -31,9 +38,10 @@ export async function GET(request: NextRequest) {
   const departmentId = getQueryParam(request, "departmentId");
   const locationId = getQueryParam(request, "locationId");
   const positionId = getQueryParam(request, "positionId");
-  const skill = getQueryParam(request, "skill");
-  const credential = getQueryParam(request, "credential");
-  const project = getQueryParam(request, "project");
+  const skills = getQueryParamList(request, "skill");
+  const credentials = getQueryParamList(request, "credential");
+  const experiences = getQueryParamList(request, "experience");
+  const projects = getQueryParamList(request, "project");
   const hobby = getQueryParam(request, "hobby");
   const pageRaw = getQueryParam(request, "page");
   // 仕様は perPage。フロントが送る limit も後方互換として受ける（perPage優先）。
@@ -78,6 +86,24 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  for (const [name, values] of [
+    ["skill", skills],
+    ["credential", credentials],
+    ["experience", experiences],
+    ["project", projects],
+  ] as const) {
+    if (values.some((value) => !uuidV7Pattern.test(value))) {
+      return NextResponse.json<ErrorResponse>(
+        {
+          success: false,
+          error: "BAD_REQUEST",
+          message: `${name}には有効なUUIDv7を指定してください。`,
+        },
+        { status: 400 }
+      );
+    }
+  }
+
   const conditions: string[] = [];
   const params: (string | number)[] = [];
   const addParam = (value: string | number) => {
@@ -98,39 +124,50 @@ export async function GET(request: NextRequest) {
   if (locationId) conditions.push(`e.location_id = ${addParam(locationId)}`);
   if (positionId) conditions.push(`e.position_id = ${addParam(positionId)}`);
 
-  if (skill) {
-    const parameter = addParam(skill);
+  for (const skillId of new Set(skills)) {
+    const parameter = addParam(skillId);
     conditions.push(
       `EXISTS (
         SELECT 1
         FROM employee_skills es
-        JOIN skills s ON s.id = es.skill_id
         WHERE es.employee_id = e.id
-          AND (s.name ILIKE '%' || ${parameter} || '%' OR LOWER(s.id::text) = LOWER(${parameter}))
+          AND es.skill_id = ${parameter}
       )`
     );
   }
 
-  if (credential) {
-    const parameter = addParam(credential);
+  for (const credentialId of new Set(credentials)) {
+    const parameter = addParam(credentialId);
     conditions.push(
       `EXISTS (
         SELECT 1
         FROM employee_credentials ec
-        JOIN credentials c ON c.id = ec.credential_id
         WHERE ec.employee_id = e.id
-          AND (c.name ILIKE '%' || ${parameter} || '%' OR LOWER(c.id::text) = LOWER(${parameter}))
+          AND ec.credential_id = ${parameter}
       )`
     );
   }
 
-  if (project) {
+  for (const experienceId of new Set(experiences)) {
+    const parameter = addParam(experienceId);
     conditions.push(
       `EXISTS (
         SELECT 1
         FROM employee_experiences ee
         WHERE ee.employee_id = e.id
-          AND ee.project_name ILIKE '%' || ${addParam(project)} || '%'
+          AND ee.experience_id = ${parameter}
+      )`
+    );
+  }
+
+  for (const projectId of new Set(projects)) {
+    const parameter = addParam(projectId);
+    conditions.push(
+      `EXISTS (
+        SELECT 1
+        FROM employee_projects ep
+        WHERE ep.employee_id = e.id
+          AND ep.project_id = ${parameter}
       )`
     );
   }

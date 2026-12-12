@@ -1,6 +1,6 @@
 export class EmployeeFormError extends Error {}
 
-const arrayFields = ["skills", "credentials", "experiences"] as const;
+const arrayFields = ["skills", "credentials", "experiences", "projects"] as const;
 
 function parseArrayField(form: FormData, field: string): unknown[] {
   const entries = form.getAll(field);

@@ -4,7 +4,11 @@ import { uuidv7 } from "uuidv7";
 import { pool, query } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { ErrorResponse } from "@/lib/types/auth";
-import { EmployeeCreateInput, EmployeeCreateResponse } from "@/lib/types/employee";
+import {
+  EmployeeCreateInput,
+  EmployeeCreateResponse,
+  EmployeeProjectInput,
+} from "@/lib/types/employee";
 import { EmployeeFormError, parseEmployeeRequest } from "@/lib/api/employee-form";
 import {
   commitTempEmployeePhoto,
@@ -12,6 +16,75 @@ import {
   saveTempEmployeePhoto,
   validateEmployeePhoto,
 } from "@/lib/api/employee-photo";
+
+const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function badRequest(message: string) {
+  return NextResponse.json<ErrorResponse>(
+    { success: false, error: "BAD_REQUEST", message },
+    { status: 400 }
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validateProjects(projects: unknown): {
+  error: string | null;
+  normalized: { projectId: string; startDate: string | null; endDate: string | null }[];
+} {
+  if (!Array.isArray(projects)) {
+    return { error: "projectsは配列で指定してください。", normalized: [] };
+  }
+  const seen = new Set<string>();
+  const normalized: { projectId: string; startDate: string | null; endDate: string | null }[] = [];
+  for (const item of projects as EmployeeProjectInput[]) {
+    if (!isRecord(item)) {
+      return { error: "projectsの形式が不正です。", normalized: [] };
+    }
+    if (typeof item.projectId !== "string" || !uuidV7Pattern.test(item.projectId)) {
+      return {
+        error: "projectsのprojectIdには有効なUUIDv7を指定してください。",
+        normalized: [],
+      };
+    }
+    const key = item.projectId.toLowerCase();
+    if (seen.has(key)) {
+      return {
+        error: "projectsに同じprojectIdを重複して指定することはできません。",
+        normalized: [],
+      };
+    }
+    seen.add(key);
+
+    const startDate = item.startDate === undefined || item.startDate === null ? null : item.startDate;
+    const endDate = item.endDate === undefined || item.endDate === null ? null : item.endDate;
+    if (
+      (startDate !== null && (typeof startDate !== "string" || !isValidDate(startDate))) ||
+      (endDate !== null && (typeof endDate !== "string" || !isValidDate(endDate)))
+    ) {
+      return {
+        error: "projectsの日付はYYYY-MM-DD形式で指定してください。",
+        normalized: [],
+      };
+    }
+    if (startDate !== null && endDate !== null && startDate > endDate) {
+      return {
+        error: "projectsのstartDateはendDate以前の日付を指定してください。",
+        normalized: [],
+      };
+    }
+    normalized.push({ projectId: item.projectId, startDate, endDate });
+  }
+  return { error: null, normalized };
+}
 
 export async function POST(request: NextRequest) {
   // 1. 管理者認可チェック
@@ -25,7 +98,7 @@ export async function POST(request: NextRequest) {
   let photo: File | undefined;
   try {
     const parsed = await parseEmployeeRequest(request);
-    body = parsed.body as EmployeeCreateInput;
+    body = parsed.body as unknown as EmployeeCreateInput;
     photo = parsed.photo;
   } catch (error) {
     return NextResponse.json<ErrorResponse>(
@@ -55,6 +128,7 @@ export async function POST(request: NextRequest) {
     skills = [],
     credentials = [],
     experiences = [],
+    projects = [],
   } = body;
 
   // 3. 必須フィールドの検証
@@ -145,6 +219,24 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  for (const [field, values] of [
+    ["skills", skills],
+    ["credentials", credentials],
+    ["experiences", experiences],
+  ] as const) {
+    if (
+      !Array.isArray(values) ||
+      values.some((value) => typeof value !== "string" || !uuidV7Pattern.test(value))
+    ) {
+      return badRequest(`${field}はUUIDv7文字列の配列で指定してください。`);
+    }
+  }
+
+  const projectValidation = validateProjects(projects);
+  if (projectValidation.error) {
+    return badRequest(projectValidation.error);
+  }
+
   try {
     // 4. 重複チェック (login_id, email)
     const duplicateCheck = await query<{ login_id: string; email: string }>(
@@ -232,53 +324,42 @@ export async function POST(request: NextRequest) {
       );
 
       // スキル情報の登録
-      if (Array.isArray(skills) && skills.length > 0) {
-        for (const skillId of skills) {
-          if (skillId) {
-            await client.query(
-              `INSERT INTO employee_skills (employee_id, skill_id)
-               VALUES ($1, $2)
-               ON CONFLICT (employee_id, skill_id) DO NOTHING`,
-              [newEmployeeId, skillId]
-            );
-          }
-        }
+      for (const skillId of new Set(skills)) {
+        await client.query(
+          `INSERT INTO employee_skills (employee_id, skill_id)
+           VALUES ($1, $2)
+           ON CONFLICT (employee_id, skill_id) DO NOTHING`,
+          [newEmployeeId, skillId]
+        );
       }
 
       // 資格情報の登録
-      if (Array.isArray(credentials) && credentials.length > 0) {
-        for (const credentialId of credentials) {
-          if (credentialId) {
-            await client.query(
-              `INSERT INTO employee_credentials (employee_id, credential_id)
-               VALUES ($1, $2)
-               ON CONFLICT (employee_id, credential_id) DO NOTHING`,
-              [newEmployeeId, credentialId]
-            );
-          }
-        }
+      for (const credentialId of new Set(credentials)) {
+        await client.query(
+          `INSERT INTO employee_credentials (employee_id, credential_id)
+           VALUES ($1, $2)
+           ON CONFLICT (employee_id, credential_id) DO NOTHING`,
+          [newEmployeeId, credentialId]
+        );
       }
 
-      // 業務経験・プロジェクト履歴の登録
-      if (Array.isArray(experiences) && experiences.length > 0) {
-        for (const exp of experiences) {
-          if (exp && exp.projectName) {
-            const expId = uuidv7();
-            await client.query(
-              `INSERT INTO employee_experiences (
-                id, employee_id, project_name, role_description, start_date, end_date
-              ) VALUES ($1, $2, $3, $4, $5, $6)`,
-              [
-                expId,
-                newEmployeeId,
-                exp.projectName.trim(),
-                exp.roleDescription?.trim() || null,
-                exp.startDate || null,
-                exp.endDate || null,
-              ]
-            );
-          }
-        }
+      // 業務経験の登録
+      for (const experienceId of new Set(experiences)) {
+        await client.query(
+          `INSERT INTO employee_experiences (employee_id, experience_id)
+           VALUES ($1, $2)
+           ON CONFLICT (employee_id, experience_id) DO NOTHING`,
+          [newEmployeeId, experienceId]
+        );
+      }
+
+      // 過去プロジェクト参画履歴の登録
+      for (const project of projectValidation.normalized) {
+        await client.query(
+          `INSERT INTO employee_projects (employee_id, project_id, start_date, end_date)
+           VALUES ($1, $2, $3, $4)`,
+          [newEmployeeId, project.projectId, project.startDate, project.endDate]
+        );
       }
 
       await client.query("COMMIT");
@@ -297,7 +378,8 @@ export async function POST(request: NextRequest) {
           {
             success: false,
             error: "BAD_REQUEST",
-            message: "指定された部署、拠点、役職、座席、スキル、または資格が存在しません。",
+            message:
+              "指定された部署、拠点、役職、座席、スキル、資格、業務経験、または過去プロジェクトが存在しません。",
           },
           { status: 400 }
         );

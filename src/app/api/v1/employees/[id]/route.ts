@@ -3,9 +3,8 @@ import type { QueryResultRow } from "pg";
 import { query } from "@/lib/db";
 import type { ErrorResponse } from "@/lib/types/auth";
 
-interface EmployeeExperience {
-  projectName: string;
-  roleDescription: string | null;
+interface EmployeeProject {
+  name: string;
   startDate: string | null;
   endDate: string | null;
 }
@@ -31,7 +30,8 @@ interface EmployeeDetailRow extends QueryResultRow {
   photo_url: string;
   skills: string[];
   credentials: string[];
-  experiences: EmployeeExperience[];
+  experiences: string[];
+  projects: EmployeeProject[];
   self_pr: string;
   hobby_info: string;
   seat_id: string | null;
@@ -85,18 +85,24 @@ export async function GET(
           WHERE ec.employee_id = e.id
         ), '[]'::json) AS credentials,
         COALESCE((
-          SELECT json_agg(
-            json_build_object(
-              'projectName', ee.project_name,
-              'roleDescription', ee.role_description,
-              'startDate', TO_CHAR(ee.start_date, 'YYYY-MM-DD'),
-              'endDate', TO_CHAR(ee.end_date, 'YYYY-MM-DD')
-            )
-            ORDER BY ee.start_date DESC NULLS LAST, ee.id
-          )
+          SELECT json_agg(ex.name ORDER BY ex.name)
           FROM employee_experiences ee
+          JOIN experiences ex ON ex.id = ee.experience_id
           WHERE ee.employee_id = e.id
         ), '[]'::json) AS experiences,
+        COALESCE((
+          SELECT json_agg(
+            json_build_object(
+              'name', pr.name,
+              'startDate', TO_CHAR(ep.start_date, 'YYYY-MM-DD'),
+              'endDate', TO_CHAR(ep.end_date, 'YYYY-MM-DD')
+            )
+            ORDER BY ep.start_date DESC NULLS LAST, pr.name, pr.id
+          )
+          FROM employee_projects ep
+          JOIN projects pr ON pr.id = ep.project_id
+          WHERE ep.employee_id = e.id
+        ), '[]'::json) AS projects,
         COALESCE(e.self_pr, '') AS self_pr,
         COALESCE(e.hobby_info, '') AS hobby_info,
         seat.id AS seat_id,
@@ -150,6 +156,7 @@ export async function GET(
       skills: employee.skills,
       credentials: employee.credentials,
       experiences: employee.experiences,
+      projects: employee.projects,
       selfPR: employee.self_pr,
       hobbyInfo: employee.hobby_info,
       ...(seat ? { seat } : {}),

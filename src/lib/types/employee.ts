@@ -1,10 +1,9 @@
 import { Role } from "./auth";
 
-export interface EmployeeExperienceInput {
-  projectName: string;
-  roleDescription?: string;
-  startDate?: string;
-  endDate?: string;
+export interface EmployeeProjectInput {
+  projectId: string;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 export interface EmployeeCreateInput {
@@ -24,7 +23,8 @@ export interface EmployeeCreateInput {
   hobbyInfo?: string | null;
   skills?: string[];
   credentials?: string[];
-  experiences?: EmployeeExperienceInput[];
+  experiences?: string[];
+  projects?: EmployeeProjectInput[];
 }
 
 export interface EmployeeCreateResponse {
