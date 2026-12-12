@@ -67,13 +67,23 @@ CREATE TABLE employees (
     FOREIGN KEY(seat_id) REFERENCES seats(id) ON DELETE SET NULL
 );
 
--- 5. スキル・資格テーブル (多対多のためのマスタ)
+-- 5. スキル・資格・業務経験・過去プロジェクトテーブル (多対多のためのマスタ)
 CREATE TABLE skills (
     id UUID PRIMARY KEY, -- UUIDv7
     name VARCHAR(255) NOT NULL UNIQUE
 );
 
 CREATE TABLE credentials ( -- 資格
+    id UUID PRIMARY KEY, -- UUIDv7
+    name VARCHAR(255) NOT NULL UNIQUE
+);
+
+CREATE TABLE experiences ( -- 業務経験
+    id UUID PRIMARY KEY, -- UUIDv7
+    name VARCHAR(255) NOT NULL UNIQUE
+);
+
+CREATE TABLE projects ( -- 過去プロジェクト
     id UUID PRIMARY KEY, -- UUIDv7
     name VARCHAR(255) NOT NULL UNIQUE
 );
@@ -96,15 +106,24 @@ CREATE TABLE employee_credentials (
     FOREIGN KEY(credential_id) REFERENCES credentials(id) ON DELETE CASCADE
 );
 
--- 8. 業務経験・プロジェクト履歴テーブル
+-- 8. 社員-業務経験中間テーブル
 CREATE TABLE employee_experiences (
-    id UUID PRIMARY KEY, -- UUIDv7
-    employee_id UUID NOT NULL,
-    project_name VARCHAR(255) NOT NULL, -- プロジェクト名・業務内容
-    role_description VARCHAR(255), -- 役割
+    employee_id UUID,
+    experience_id UUID,
+    PRIMARY KEY (employee_id, experience_id),
+    FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE,
+    FOREIGN KEY(experience_id) REFERENCES experiences(id) ON DELETE CASCADE
+);
+
+-- 8.5. 社員-過去プロジェクト中間テーブル (従業員ごとの参画期間を保持)
+CREATE TABLE employee_projects (
+    employee_id UUID,
+    project_id UUID,
     start_date DATE,
     end_date DATE,
-    FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE
+    PRIMARY KEY (employee_id, project_id),
+    FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE,
+    FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
 );
 
 -- 9. ありがとうメッセージテーブル

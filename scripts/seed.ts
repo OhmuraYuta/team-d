@@ -49,6 +49,22 @@ type CredentialName =
   | "TOEIC 800点以上"
   | "普通自動車免許";
 
+type ExperienceName =
+  | "要件定義"
+  | "システム設計"
+  | "チームリード"
+  | "バックエンド開発"
+  | "フロントエンド開発"
+  | "インフラ構築"
+  | "プロジェクトマネジメント"
+  | "データ分析・AI開発"
+  | "組み込み開発"
+  | "機構設計"
+  | "品質監査・試験設計"
+  | "生産技術・ライン構築"
+  | "法人営業・提案"
+  | "人事制度設計・採用";
+
 interface SeatTemplate {
   location: LocationName;
   floor: string;
@@ -57,7 +73,7 @@ interface SeatTemplate {
   y: number;
 }
 
-interface ExperienceSeed {
+interface ProjectSeed {
   projectName: string;
   roleDescription: string;
   startDate: string;
@@ -82,7 +98,8 @@ interface EmployeeSeed {
   lockedHoursAgo?: number;
   skills: SkillName[];
   credentials: CredentialName[];
-  experiences: ExperienceSeed[];
+  experienceNames?: ExperienceName[];
+  experiences: ProjectSeed[];
 }
 
 interface MessageSeed {
@@ -143,6 +160,73 @@ const CREDENTIALS: CredentialName[] = [
   "普通自動車免許",
 ];
 
+const EXPERIENCES: ExperienceName[] = [
+  "要件定義",
+  "システム設計",
+  "チームリード",
+  "バックエンド開発",
+  "フロントエンド開発",
+  "インフラ構築",
+  "プロジェクトマネジメント",
+  "データ分析・AI開発",
+  "組み込み開発",
+  "機構設計",
+  "品質監査・試験設計",
+  "生産技術・ライン構築",
+  "法人営業・提案",
+  "人事制度設計・採用",
+];
+
+function deriveExperienceNames(emp: EmployeeSeed): ExperienceName[] {
+  if (emp.experienceNames && emp.experienceNames.length > 0) {
+    return emp.experienceNames;
+  }
+  const set = new Set<ExperienceName>();
+
+  if (emp.skills.includes("React")) set.add("フロントエンド開発");
+  if (emp.skills.includes("Node.js") || emp.skills.includes("PostgreSQL")) {
+    set.add("バックエンド開発");
+  }
+  if (emp.skills.includes("AWS") || emp.skills.includes("Docker")) set.add("インフラ構築");
+  if (emp.skills.includes("Python")) set.add("データ分析・AI開発");
+  if (emp.skills.includes("組み込み制御") || emp.skills.includes("C++")) set.add("組み込み開発");
+  if (emp.skills.includes("CAD/CAM")) set.add("機構設計");
+  if (emp.skills.includes("品質管理")) set.add("品質監査・試験設計");
+  if (emp.skills.includes("生産管理")) set.add("生産技術・ライン構築");
+  if (emp.skills.includes("提案営業")) set.add("法人営業・提案");
+  if (emp.skills.includes("労務・採用")) set.add("人事制度設計・採用");
+  if (emp.skills.includes("プロジェクト管理")) set.add("プロジェクトマネジメント");
+
+  if (emp.position === "部長" || emp.position === "マネージャー") {
+    set.add("プロジェクトマネジメント");
+    set.add("要件定義");
+  } else if (emp.position === "チーフエンジニア" || emp.position === "主任") {
+    set.add("チームリード");
+    set.add("システム設計");
+  }
+
+  for (const proj of emp.experiences) {
+    const role = proj.roleDescription;
+    if (role.includes("リード") || role.includes("リーダー") || role.includes("統括")) {
+      set.add("チームリード");
+    }
+    if (role.includes("アーキテクト") || role.includes("設計")) {
+      set.add("システム設計");
+    }
+    if (role.includes("要件")) {
+      set.add("要件定義");
+    }
+    if (role.includes("マネージャー")) {
+      set.add("プロジェクトマネジメント");
+    }
+  }
+
+  if (set.size === 0) {
+    set.add("システム設計");
+  }
+  return Array.from(set);
+}
+
 function buildFloorSeats(
   location: LocationName,
   floor: string,
@@ -198,6 +282,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     isLocked: false,
     skills: ["React", "TypeScript", "Node.js", "PostgreSQL"],
     credentials: ["応用情報技術者", "AWS SAP"],
+    experienceNames: ["システム設計", "チームリード", "要件定義"],
     experiences: [
       {
         projectName: "新製品制御システム開発",
@@ -1717,7 +1802,14 @@ const THANK_YOU_MESSAGES: MessageSeed[] = [
 
 async function insertMasters<T extends string>(
   client: import("pg").PoolClient,
-  table: "departments" | "locations" | "positions" | "skills" | "credentials",
+  table:
+    | "departments"
+    | "locations"
+    | "positions"
+    | "skills"
+    | "credentials"
+    | "experiences"
+    | "projects",
   names: T[]
 ): Promise<Map<T, string>> {
   const map = new Map<T, string>();
@@ -1748,7 +1840,7 @@ async function seed() {
 
       console.log("Clearing existing data...");
       await client.query(
-        "TRUNCATE TABLE thank_you_messages, employee_experiences, employee_credentials, employee_skills, employees, credentials, skills, seats, positions, locations, departments, system_settings CASCADE"
+        "TRUNCATE TABLE thank_you_messages, employee_projects, employee_experiences, employee_credentials, employee_skills, employees, projects, experiences, credentials, skills, seats, positions, locations, departments, system_settings CASCADE"
       );
 
       console.log("Inserting system settings...");
@@ -1757,11 +1849,16 @@ async function seed() {
       );
 
       console.log("Inserting master data...");
+      const projectNames = Array.from(
+        new Set(EMPLOYEES.flatMap((emp) => emp.experiences.map((proj) => proj.projectName)))
+      );
       const deptIdByName = await insertMasters(client, "departments", DEPARTMENTS);
       const locIdByName = await insertMasters(client, "locations", LOCATIONS);
       const posIdByName = await insertMasters(client, "positions", POSITIONS);
       const skillIdByName = await insertMasters(client, "skills", SKILLS);
       const credentialIdByName = await insertMasters(client, "credentials", CREDENTIALS);
+      const experienceIdByName = await insertMasters(client, "experiences", EXPERIENCES);
+      const projectIdByName = await insertMasters(client, "projects", projectNames);
 
       console.log("Inserting floor map seats...");
       const seatIdByKey = new Map<string, string>();
@@ -1828,13 +1925,15 @@ async function seed() {
         empParams
       );
 
-      console.log("Assigning employee skills, credentials, and experiences...");
+      console.log("Assigning employee skills, credentials, experiences, and projects...");
       const empSkillParams: string[] = [];
       const empSkillValues: string[] = [];
       const empCredParams: string[] = [];
       const empCredValues: string[] = [];
-      const expParams: (string | null)[] = [];
-      const expValues: string[] = [];
+      const empExpParams: string[] = [];
+      const empExpValues: string[] = [];
+      const empProjParams: (string | null)[] = [];
+      const empProjValues: string[] = [];
 
       for (const emp of EMPLOYEES) {
         const employeeId = empIdByLoginId.get(emp.loginId)!;
@@ -1851,18 +1950,25 @@ async function seed() {
           empCredValues.push(`($${offset + 1}, $${offset + 2})`);
         }
 
-        for (const exp of emp.experiences) {
-          const offset = expParams.length;
-          expParams.push(
-            uuidv7(),
+        for (const expName of deriveExperienceNames(emp)) {
+          const offset = empExpParams.length;
+          empExpParams.push(employeeId, experienceIdByName.get(expName)!);
+          empExpValues.push(`($${offset + 1}, $${offset + 2})`);
+        }
+
+        const seenProjects = new Set<string>();
+        for (const proj of emp.experiences) {
+          if (seenProjects.has(proj.projectName)) continue;
+          seenProjects.add(proj.projectName);
+          const offset = empProjParams.length;
+          empProjParams.push(
             employeeId,
-            exp.projectName,
-            exp.roleDescription,
-            exp.startDate,
-            exp.endDate
+            projectIdByName.get(proj.projectName)!,
+            proj.startDate,
+            proj.endDate
           );
-          expValues.push(
-            `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6})`
+          empProjValues.push(
+            `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4})`
           );
         }
       }
@@ -1879,10 +1985,16 @@ async function seed() {
           empCredParams
         );
       }
-      if (expValues.length > 0) {
+      if (empExpValues.length > 0) {
         await client.query(
-          `INSERT INTO employee_experiences (id, employee_id, project_name, role_description, start_date, end_date) VALUES ${expValues.join(", ")}`,
-          expParams
+          `INSERT INTO employee_experiences (employee_id, experience_id) VALUES ${empExpValues.join(", ")}`,
+          empExpParams
+        );
+      }
+      if (empProjValues.length > 0) {
+        await client.query(
+          `INSERT INTO employee_projects (employee_id, project_id, start_date, end_date) VALUES ${empProjValues.join(", ")}`,
+          empProjParams
         );
       }
 
@@ -1908,7 +2020,7 @@ async function seed() {
 
       console.log("Seed completed successfully!");
       console.log(
-        `Summary: departments=${DEPARTMENTS.length}, locations=${LOCATIONS.length}, positions=${POSITIONS.length}, skills=${SKILLS.length}, credentials=${CREDENTIALS.length}, seats=${SEAT_TEMPLATES.length}, employees=${EMPLOYEES.length}, experiences=${expValues.length}, messages=${THANK_YOU_MESSAGES.length}`
+        `Summary: departments=${DEPARTMENTS.length}, locations=${LOCATIONS.length}, positions=${POSITIONS.length}, skills=${SKILLS.length}, credentials=${CREDENTIALS.length}, experiences=${EXPERIENCES.length}, projects=${projectNames.length}, seats=${SEAT_TEMPLATES.length}, employees=${EMPLOYEES.length}, empExperiences=${empExpValues.length}, empProjects=${empProjValues.length}, messages=${THANK_YOU_MESSAGES.length}`
       );
       console.log("Admin user: login_id=EMP001, password=SecurePassword123, role=ADMIN");
       console.log("Other admins: login_id=EMP003 / EMP004, password=Password123!, role=ADMIN");
