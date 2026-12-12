@@ -111,17 +111,18 @@ describe("[4.4] POST /admin/employees（新規登録）", () => {
     });
   });
 
-  it("登録した社員は社員詳細APIで取得でき、所属・スキル・経歴も保存されている", async () => {
+  it("登録した社員は社員詳細APIで取得でき、所属・スキル・業務経験・過去プロジェクトも保存されている", async () => {
     const dept = await insertMaster("departments", "人事部");
     const skill = await insertMaster("skills", "Python");
+    const exp = await insertMaster("experiences", "プロジェクトマネジメント");
+    const proj = await insertMaster("projects", "採用システム");
     const res = await create({
       ...newEmployee,
       departmentId: dept,
       skills: [skill],
       selfPR: "よろしくお願いします",
-      experiences: [
-        { projectName: "採用システム", roleDescription: "PM", startDate: "2024-04-01" },
-      ],
+      experiences: [exp],
+      projects: [{ projectId: proj, startDate: "2024-04-01" }],
     });
     const { id } = await res.json();
 
@@ -134,9 +135,8 @@ describe("[4.4] POST /admin/employees（新規登録）", () => {
       department: "人事部",
       skills: ["Python"],
       selfPR: "よろしくお願いします",
-      experiences: [
-        { projectName: "採用システム", roleDescription: "PM", startDate: "2024-04-01" },
-      ],
+      experiences: ["プロジェクトマネジメント"],
+      projects: [{ name: "採用システム", startDate: "2024-04-01", endDate: null }],
     });
   });
 
@@ -184,18 +184,33 @@ describe("[4.4] POST /admin/employees（新規登録）", () => {
     expect(await employeeCount()).toBe(before);
   });
 
-  it("[3] 経歴などの子テーブルの ID もアプリ側で UUIDv7 を生成する", async () => {
+  it("[4.4] 業務経験・過去プロジェクトの中間テーブルにも正しく関連付けられる", async () => {
+    const expA = await insertMaster("experiences", "要件定義");
+    const expB = await insertMaster("experiences", "システム設計");
+    const projA = await insertMaster("projects", "A");
+    const projB = await insertMaster("projects", "B");
     const res = await create({
       ...newEmployee,
-      experiences: [{ projectName: "A" }, { projectName: "B" }],
+      experiences: [expA, expB],
+      projects: [
+        { projectId: projA, startDate: "2024-04-01", endDate: "2025-03-31" },
+        { projectId: projB, startDate: "2025-04-01" },
+      ],
     });
     const { id } = await res.json();
-    const { rows } = await pool.query(
-      "SELECT id::text FROM employee_experiences WHERE employee_id = $1",
+    const { rows: expRows } = await pool.query(
+      "SELECT experience_id::text FROM employee_experiences WHERE employee_id = $1",
       [id]
     );
-    expect(rows).toHaveLength(2);
-    for (const row of rows) expect(row.id).toMatch(UUID_V7);
+    expect(expRows).toHaveLength(2);
+    for (const row of expRows) expect(row.experience_id).toMatch(UUID_V7);
+
+    const { rows: projRows } = await pool.query(
+      "SELECT project_id::text FROM employee_projects WHERE employee_id = $1",
+      [id]
+    );
+    expect(projRows).toHaveLength(2);
+    for (const row of projRows) expect(row.project_id).toMatch(UUID_V7);
   });
 });
 
@@ -225,14 +240,26 @@ describe("[4.4] PUT /admin/employees/:id（更新）", () => {
     expect(user.role).toBe("ADMIN");
   });
 
-  it("[3] 経歴を更新しても、新しい行の ID は UUIDv7", async () => {
-    await update(employeeId, { experiences: [{ projectName: "新プロジェクト" }] });
-    const { rows } = await pool.query(
-      "SELECT id::text FROM employee_experiences WHERE employee_id = $1",
+  it("[4.4] 業務経験・過去プロジェクトを更新できる", async () => {
+    const exp = await insertMaster("experiences", "チームリード");
+    const proj = await insertMaster("projects", "新プロジェクト");
+    await update(employeeId, {
+      experiences: [exp],
+      projects: [{ projectId: proj, startDate: "2025-04-01", endDate: null }],
+    });
+    const { rows: expRows } = await pool.query(
+      "SELECT experience_id::text FROM employee_experiences WHERE employee_id = $1",
       [employeeId]
     );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].id).toMatch(UUID_V7);
+    expect(expRows).toHaveLength(1);
+    expect(expRows[0].experience_id).toBe(exp);
+
+    const { rows: projRows } = await pool.query(
+      "SELECT project_id::text FROM employee_projects WHERE employee_id = $1",
+      [employeeId]
+    );
+    expect(projRows).toHaveLength(1);
+    expect(projRows[0].project_id).toBe(proj);
   });
 });
 

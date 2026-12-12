@@ -74,7 +74,14 @@ export const PASSWORD = "SecurePassword123";
 const PASSWORD_HASH = bcrypt.hashSync(PASSWORD, 4);
 
 export async function insertMaster(
-  table: "departments" | "locations" | "positions" | "skills" | "credentials",
+  table:
+    | "departments"
+    | "locations"
+    | "positions"
+    | "skills"
+    | "credentials"
+    | "experiences"
+    | "projects",
   name: string
 ): Promise<string> {
   const id = uuidv7();
@@ -114,11 +121,11 @@ export interface EmployeeSeed {
   failedAttempts?: number;
   skillIds?: string[];
   credentialIds?: string[];
-  experiences?: {
-    projectName: string;
-    roleDescription?: string;
-    startDate?: string;
-    endDate?: string;
+  experienceIds?: string[];
+  projects?: {
+    projectId: string;
+    startDate?: string | null;
+    endDate?: string | null;
   }[];
 }
 
@@ -154,18 +161,17 @@ export async function insertEmployee(e: EmployeeSeed): Promise<string> {
   for (const credentialId of e.credentialIds ?? []) {
     await pool.query(`INSERT INTO employee_credentials VALUES ($1, $2)`, [id, credentialId]);
   }
-  for (const x of e.experiences ?? []) {
+  for (const experienceId of e.experienceIds ?? []) {
     await pool.query(
-      `INSERT INTO employee_experiences (id, employee_id, project_name, role_description, start_date, end_date)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [
-        uuidv7(),
-        id,
-        x.projectName,
-        x.roleDescription ?? null,
-        x.startDate ?? null,
-        x.endDate ?? null,
-      ]
+      `INSERT INTO employee_experiences (employee_id, experience_id) VALUES ($1, $2)`,
+      [id, experienceId]
+    );
+  }
+  for (const project of e.projects ?? []) {
+    await pool.query(
+      `INSERT INTO employee_projects (employee_id, project_id, start_date, end_date)
+       VALUES ($1, $2, $3, $4)`,
+      [id, project.projectId, project.startDate ?? null, project.endDate ?? null]
     );
   }
   return id;

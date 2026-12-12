@@ -25,6 +25,10 @@ beforeEach(async () => {
   const excel = await insertMaster("skills", "Excel");
   const ap = await insertMaster("credentials", "応用情報技術者");
   const aws = await insertMaster("credentials", "AWS SAP");
+  const design = await insertMaster("experiences", "システム設計");
+  const lead = await insertMaster("experiences", "チームリード");
+  const pjControl = await insertMaster("projects", "新製品制御システム開発");
+  const pjPortal = await insertMaster("projects", "社内ポータル刷新");
   const seat = await insertSeat({
     locationId: center,
     floor: "3F",
@@ -48,10 +52,10 @@ beforeEach(async () => {
     hobbyInfo: "キャンプ、サイクリング",
     skillIds: [react, ts],
     credentialIds: [ap, aws],
-    experiences: [
+    experienceIds: [design, lead],
+    projects: [
       {
-        projectName: "新製品制御システム開発",
-        roleDescription: "リード開発者",
+        projectId: pjControl,
         startDate: "2025-04-01",
         endDate: "2026-03-31",
       },
@@ -66,7 +70,8 @@ beforeEach(async () => {
     hobbyInfo: "釣り",
     skillIds: [react],
     credentialIds: [ap],
-    experiences: [{ projectName: "社内ポータル刷新" }],
+    experienceIds: [design],
+    projects: [{ projectId: pjPortal }],
   });
   const omori = await insertEmployee({
     loginId: "EMP010",
@@ -90,6 +95,10 @@ beforeEach(async () => {
     excel,
     ap,
     aws,
+    design,
+    lead,
+    pjControl,
+    pjPortal,
     seat,
     ohmura,
     aoki,
@@ -186,38 +195,44 @@ describe("[4.2] GET /employees 検索条件", () => {
     expect(found(body)).toEqual([]);
   });
 
-  it("skill は名前の部分一致（「script」→ TypeScript を持つ大村）", async () => {
-    expect(found((await search("?skill=script")).body)).toEqual(["EMP001"]);
-  });
-
-  it("skill は UUIDv7 値でも検索できる", async () => {
+  it("skill は UUIDv7 値で検索できる", async () => {
     expect(found((await search(`?skill=${ids.react}`)).body)).toEqual(["EMP001", "EMP002"]);
   });
 
-  // 仕様「部分一致またはUUIDv7値のリスト」。検索全体が AND 条件なので、リストの全スキルを持つ社員だけを返すと解釈。
-  // 形式は OpenAPI のクエリ配列の既定 (style=form, explode=true) = 同じ名前のパラメータを繰り返す形とした。
-  it("skill は UUIDv7 値のリストで検索でき、全スキルを持つ社員だけを返す（React+TS → 大村のみ）", async () => {
+  it("skill は UUIDv7 値の配列で検索でき、全スキルを持つ社員だけを返す（React+TS → 大村のみ）", async () => {
     const { body } = await search(`?skill=${ids.react}&skill=${ids.ts}`);
     expect(found(body)).toEqual(["EMP001"]);
   });
 
-  it("credential は名前の部分一致（「AWS」→ 大村）", async () => {
-    expect(found((await search("?credential=AWS")).body)).toEqual(["EMP001"]);
-  });
-
-  it("credential は UUIDv7 値でも検索できる", async () => {
+  it("credential は UUIDv7 値で検索できる", async () => {
     expect(found((await search(`?credential=${ids.aws}`)).body)).toEqual(["EMP001"]);
   });
 
-  it("credential は UUIDv7 値のリストで検索でき、全資格を持つ社員だけを返す（応用情報+AWS → 大村のみ）", async () => {
+  it("credential は UUIDv7 値の配列で検索でき、全資格を持つ社員だけを返す（応用情報+AWS → 大村のみ）", async () => {
     const { body } = await search(`?credential=${ids.ap}&credential=${ids.aws}`);
     expect(found(body)).toEqual(["EMP001"]);
   });
 
-  it("project は過去担当プロジェクト名の部分一致", async () => {
-    expect(found((await search(`?project=${encodeURIComponent("刷新")}`)).body)).toEqual([
-      "EMP002",
+  it("experience は UUIDv7 値の配列で検索でき、全業務経験を持つ社員だけを返す", async () => {
+    expect(found((await search(`?experience=${ids.design}`)).body)).toEqual(["EMP001", "EMP002"]);
+    expect(found((await search(`?experience=${ids.design}&experience=${ids.lead}`)).body)).toEqual([
+      "EMP001",
     ]);
+  });
+
+  it("project は過去プロジェクトID（UUIDv7）で検索できる", async () => {
+    expect(found((await search(`?project=${ids.pjPortal}`)).body)).toEqual(["EMP002"]);
+  });
+
+  it("skill / credential / experience / project に UUIDv7 以外を指定したら 400", async () => {
+    for (const qs of [
+      "?skill=script",
+      "?credential=AWS",
+      "?experience=design",
+      "?project=portal",
+    ]) {
+      expect((await search(qs)).status).toBe(400);
+    }
   });
 
   it("hobby は趣味の部分一致", async () => {
@@ -255,10 +270,10 @@ describe("[4.2] GET /employees/:id 社員詳細", () => {
       photoUrl: "/images/emp001.jpg",
       skills: expect.arrayContaining(["React", "TypeScript"]),
       credentials: expect.arrayContaining(["応用情報技術者", "AWS SAP"]),
-      experiences: [
+      experiences: ["システム設計", "チームリード"],
+      projects: [
         {
-          projectName: "新製品制御システム開発",
-          roleDescription: "リード開発者",
+          name: "新製品制御システム開発",
           startDate: "2025-04-01",
           endDate: "2026-03-31",
         },
