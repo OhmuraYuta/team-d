@@ -5,6 +5,7 @@ import type { EmployeeSearchParams } from "@/lib/types";
 import { Button } from "@/components/ui";
 import {
   SearchField as Field,
+  SearchMultiSelect as MultiSelect,
   SearchSelect as Select,
   SearchTextInput as TextInput,
 } from "./form-fields";
@@ -50,7 +51,7 @@ const SINGLE_IN_PAIRED = "col-span-2 max-sm:max-w-[230px] sm:col-span-1";
 
 /**
  * 検索条件フォーム（Figmaデザイン準拠、折りたたみ可能）。
- * 部署・拠点・役職はマスタAPIから選択肢を取得する。
+ * 部署・拠点・役職・業務経験・過去担当プロジェクト・スキル・資格はマスタAPIから選択肢を取得する。
  */
 export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
   const [open, setOpen] = useState(true);
@@ -61,9 +62,10 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
     setSyncedValues(values);
     setForm(values ?? EMPTY_SEARCH_FORM);
   }
-  const { departments, locations, positions } = useSearchMasters();
+  const { departments, locations, positions, skills, credentials, experiences, projects } =
+    useSearchMasters();
 
-  const update = (key: keyof SearchFormState, value: string) =>
+  const update = <K extends keyof SearchFormState>(key: K, value: SearchFormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const handleSearch = () => {
@@ -163,34 +165,38 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
               </Field>
             </div>
             <div className={ROW_SINGLE}>
-              <Field label="業務経験" className={W.experience}>
-                <TextInput
-                  value={form.experience}
-                  onChange={(v) => update("experience", v)}
-                  placeholder="例) 要件定義、設計"
-                />
-              </Field>
-              <Field label="過去担当プロジェクト" className={W.project}>
-                <TextInput
-                  value={form.project}
-                  onChange={(v) => update("project", v)}
-                  placeholder="例) 基幹システム刷新プロジェクト"
-                />
-              </Field>
-              <Field label="スキル" className={W.skill}>
-                <TextInput
-                  value={form.skill}
-                  onChange={(v) => update("skill", v)}
-                  placeholder="例) Java、 Python"
-                />
-              </Field>
-              <Field label="資格" className={W.credential}>
-                <TextInput
-                  value={form.credential}
-                  onChange={(v) => update("credential", v)}
-                  placeholder="例) 基本情報技術者試験"
-                />
-              </Field>
+              <MultiSelect
+                label="業務経験"
+                values={form.experience}
+                onChange={(v) => update("experience", v)}
+                options={experiences}
+                searchPlaceholder="業務経験を検索..."
+                className={W.experience}
+              />
+              <MultiSelect
+                label="過去担当プロジェクト"
+                values={form.project}
+                onChange={(v) => update("project", v)}
+                options={projects}
+                searchPlaceholder="プロジェクトを検索..."
+                className={W.project}
+              />
+              <MultiSelect
+                label="スキル"
+                values={form.skill}
+                onChange={(v) => update("skill", v)}
+                options={skills}
+                searchPlaceholder="スキルを検索..."
+                className={W.skill}
+              />
+              <MultiSelect
+                label="資格"
+                values={form.credential}
+                onChange={(v) => update("credential", v)}
+                options={credentials}
+                searchPlaceholder="資格を検索..."
+                className={W.credential}
+              />
               <Field label="趣味情報" className={W.hobby}>
                 <TextInput
                   value={form.hobby}

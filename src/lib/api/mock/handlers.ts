@@ -19,18 +19,37 @@ import type {
   ThankYouMessage,
 } from "@/lib/types";
 import {
+  credentialById,
   departmentById,
+  experienceById,
   locationById,
+  mockCredentials,
   mockDepartments,
   mockEmployees,
+  mockExperiences,
   mockLocations,
   mockPositions,
+  mockProjects,
   mockSeats,
+  mockSkills,
   positionById,
+  projectById,
   seatById,
+  skillById,
   type MockEmployee,
 } from "./data";
 import { fullName } from "@/lib/utils";
+
+function resolveSortedNames(ids: string[], map: Map<string, MasterItem>): string[] {
+  return ids
+    .map((id) => map.get(id)?.name)
+    .filter((name): name is string => Boolean(name))
+    .sort((a, b) => a.localeCompare(b));
+}
+
+function sortMasters(items: MasterItem[]): MasterItem[] {
+  return [...items].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
 
 // ---- レスポンスビルダー ----
 function toSummary(e: MockEmployee): EmployeeSummary {
@@ -44,18 +63,41 @@ function toSummary(e: MockEmployee): EmployeeSummary {
     position: e.positionId ? (positionById.get(e.positionId)?.name ?? null) : null,
     email: e.email,
     photoUrl: e.photoUrl,
-    skills: e.skills,
-    credentials: e.credentials,
+    skills: resolveSortedNames(e.skillIds, skillById),
+    credentials: resolveSortedNames(e.credentialIds, credentialById),
   };
 }
 
 function toDetail(e: MockEmployee): EmployeeDetail {
   const seat = e.seatId ? seatById.get(e.seatId) : undefined;
+  const projects = e.projects
+    .map((p) => {
+      const master = projectById.get(p.projectId);
+      if (!master) return null;
+      return {
+        id: master.id,
+        name: master.name,
+        startDate: p.startDate,
+        endDate: p.endDate,
+      };
+    })
+    .filter((p): p is NonNullable<typeof p> => p !== null)
+    .sort((a, b) => {
+      if (a.startDate && b.startDate && a.startDate !== b.startDate) {
+        return a.startDate < b.startDate ? 1 : -1;
+      }
+      if (a.startDate && !b.startDate) return -1;
+      if (!a.startDate && b.startDate) return 1;
+      return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+    })
+    .map(({ name, startDate, endDate }) => ({ name, startDate, endDate }));
+
   return {
     ...toSummary(e),
-    skills: e.skills,
-    credentials: e.credentials,
-    experiences: e.experiences,
+    skills: resolveSortedNames(e.skillIds, skillById),
+    credentials: resolveSortedNames(e.credentialIds, credentialById),
+    experiences: resolveSortedNames(e.experienceIds, experienceById),
+    projects,
     selfPR: e.selfPR,
     hobbyInfo: e.hobbyInfo,
     seat: seat
@@ -146,33 +188,29 @@ export function mockSearchEmployees(params: EmployeeSearchParams): EmployeeSearc
       if (params.positionId && e.positionId !== params.positionId) return false;
       if (!includes(e.lastName, params.lastName)) return false;
       if (!includes(e.firstName, params.firstName)) return false;
-      if (
-        params.skill &&
-        !e.skills.some((s) => s.toLowerCase().includes(params.skill!.toLowerCase()))
-      )
+      if (params.skill?.length && !params.skill.every((id) => e.skillIds.includes(id))) {
         return false;
+      }
       if (
-        params.credential &&
-        !e.credentials.some((c) => c.toLowerCase().includes(params.credential!.toLowerCase()))
-      )
+        params.credential?.length &&
+        !params.credential.every((id) => e.credentialIds.includes(id))
+      ) {
         return false;
+      }
       if (
-        params.project &&
-        !e.experiences.some((x) =>
-          x.projectName.toLowerCase().includes(params.project!.toLowerCase())
-        )
-      )
+        params.experience?.length &&
+        !params.experience.every((id) => e.experienceIds.includes(id))
+      ) {
         return false;
+      }
+      if (
+        params.project?.length &&
+        !params.project.every((id) => e.projects.some((p) => p.projectId === id))
+      ) {
+        return false;
+      }
       if (!includes(e.hobbyInfo, params.hobby)) return false;
       if (!includes(e.email, params.email)) return false;
-      if (params.positionId && e.positionId !== params.positionId) return false;
-      if (
-        params.experience &&
-        !e.experiences.some((x) =>
-          (x.roleDescription ?? "").toLowerCase().includes(params.experience!.toLowerCase())
-        )
-      )
-        return false;
       return true;
     })
     .map(toSummary);
@@ -219,13 +257,25 @@ export function mockSendMessage(senderId: string, req: SendMessageRequest): Send
 
 // ---- マスタ ----
 export function mockGetDepartments(): MasterItem[] {
-  return mockDepartments;
+  return sortMasters(mockDepartments);
 }
 export function mockGetLocations(): MasterItem[] {
-  return mockLocations;
+  return sortMasters(mockLocations);
 }
 export function mockGetPositions(): MasterItem[] {
-  return mockPositions;
+  return sortMasters(mockPositions);
+}
+export function mockGetSkills(): MasterItem[] {
+  return sortMasters(mockSkills);
+}
+export function mockGetCredentials(): MasterItem[] {
+  return sortMasters(mockCredentials);
+}
+export function mockGetExperiences(): MasterItem[] {
+  return sortMasters(mockExperiences);
+}
+export function mockGetProjects(): MasterItem[] {
+  return sortMasters(mockProjects);
 }
 
 // ---- 座席 ----

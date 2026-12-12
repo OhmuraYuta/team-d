@@ -1,8 +1,36 @@
 // 社員検索フォームの状態。
 import type { EmployeeSearchParams } from "@/lib/types";
 
-/** フォームの初期値（空文字 = 条件なし） */
-export const EMPTY_SEARCH_FORM = {
+export interface SearchFormState {
+  lastName: string;
+  firstName: string;
+  employeeId: string;
+  departmentId: string;
+  locationId: string;
+  positionId: string;
+  email: string;
+  experience: string[];
+  project: string[];
+  skill: string[];
+  credential: string[];
+  hobby: string;
+}
+
+const SCALAR_SEARCH_KEYS = [
+  "lastName",
+  "firstName",
+  "employeeId",
+  "departmentId",
+  "locationId",
+  "positionId",
+  "email",
+  "hobby",
+] as const;
+
+const ARRAY_SEARCH_KEYS = ["experience", "project", "skill", "credential"] as const;
+
+/** フォームの初期値（空文字・空配列 = 条件なし） */
+export const EMPTY_SEARCH_FORM: SearchFormState = {
   lastName: "",
   firstName: "",
   employeeId: "",
@@ -10,18 +38,25 @@ export const EMPTY_SEARCH_FORM = {
   locationId: "",
   positionId: "",
   email: "",
-  experience: "",
-  project: "",
-  skill: "",
-  credential: "",
+  experience: [],
+  project: [],
+  skill: [],
+  credential: [],
   hobby: "",
 };
 
-export type SearchFormState = typeof EMPTY_SEARCH_FORM;
-
-/** 空文字の項目を除いて API の検索条件にする */
+/** 空文字・空配列の項目を除いて API の検索条件にする */
 export function toSearchParams(form: SearchFormState): EmployeeSearchParams {
-  return Object.fromEntries(Object.entries(form).filter(([, v]) => v !== ""));
+  const params: EmployeeSearchParams = {};
+  for (const key of SCALAR_SEARCH_KEYS) {
+    const value = form[key];
+    if (value !== "") params[key] = value;
+  }
+  for (const key of ARRAY_SEARCH_KEYS) {
+    const values = form[key].filter((v) => v !== "");
+    if (values.length > 0) params[key] = values;
+  }
+  return params;
 }
 
 // ---- トップ画面の検索状態とURLの相互変換 ----
@@ -39,9 +74,20 @@ export interface HomeSearchState {
 /** URLのクエリからトップ画面の検索状態を読む（不正な値は既定値に戻す） */
 export function readHomeSearch(query: URLSearchParams): HomeSearchState {
   const params: EmployeeSearchParams = {};
-  for (const key of Object.keys(EMPTY_SEARCH_FORM) as (keyof SearchFormState)[]) {
+  for (const key of SCALAR_SEARCH_KEYS) {
     const value = query.get(key);
     if (value) params[key] = value;
+  }
+  for (const key of ARRAY_SEARCH_KEYS) {
+    const values = Array.from(
+      new Set(
+        query
+          .getAll(key)
+          .map((v) => v.trim())
+          .filter(Boolean)
+      )
+    );
+    if (values.length > 0) params[key] = values;
   }
   const page = Number(query.get("page"));
   const limit = Number(query.get("limit"));
@@ -54,9 +100,19 @@ export function readHomeSearch(query: URLSearchParams): HomeSearchState {
 
 /** トップ画面の検索状態をクエリ文字列にする（既定値は省く。先頭の ? は付けない） */
 export function writeHomeSearch({ params, page, limit }: HomeSearchState): string {
-  const query = new URLSearchParams(
-    Object.entries(params).filter((entry): entry is [string, string] => !!entry[1])
-  );
+  const query = new URLSearchParams();
+  for (const key of SCALAR_SEARCH_KEYS) {
+    const value = params[key];
+    if (value) query.set(key, value);
+  }
+  for (const key of ARRAY_SEARCH_KEYS) {
+    const values = params[key];
+    if (values) {
+      for (const value of values) {
+        if (value) query.append(key, value);
+      }
+    }
+  }
   if (page !== 1) query.set("page", String(page));
   if (limit !== LIMIT_OPTIONS[0]) query.set("limit", String(limit));
   return query.toString();
@@ -64,7 +120,21 @@ export function writeHomeSearch({ params, page, limit }: HomeSearchState): strin
 
 /** フォームの入力欄に戻す値（URLの条件を初期値にするため） */
 export function toSearchForm(params: EmployeeSearchParams): SearchFormState {
-  return { ...EMPTY_SEARCH_FORM, ...params };
+  return {
+    ...EMPTY_SEARCH_FORM,
+    lastName: params.lastName ?? "",
+    firstName: params.firstName ?? "",
+    employeeId: params.employeeId ?? "",
+    departmentId: params.departmentId ?? "",
+    locationId: params.locationId ?? "",
+    positionId: params.positionId ?? "",
+    email: params.email ?? "",
+    hobby: params.hobby ?? "",
+    experience: [...(params.experience ?? [])],
+    project: [...(params.project ?? [])],
+    skill: [...(params.skill ?? [])],
+    credential: [...(params.credential ?? [])],
+  };
 }
 
 const LAST_HOME_QUERY_KEY = "teamd:lastHomeQuery";

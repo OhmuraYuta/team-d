@@ -1,12 +1,15 @@
-// マスタ・座席の参照API。
-// 拠点・座席一覧APIは docs/openapi.yaml の定義に準拠。
+// マスタ・座席の参照API（AI_SPECIFICATION.md 4.5 / docs/openapi.yaml 準拠）。
 import type { FloorMapSeat, MasterItem } from "@/lib/types";
 import { apiFetch, toQueryString, withMock } from "./client";
 import {
+  mockGetCredentials,
   mockGetDepartments,
+  mockGetExperiences,
   mockGetLocations,
   mockGetPositions,
+  mockGetProjects,
   mockGetSeats,
+  mockGetSkills,
 } from "./mock/handlers";
 
 export async function getDepartments(): Promise<MasterItem[]> {
@@ -27,6 +30,34 @@ export async function getPositions(): Promise<MasterItem[]> {
   return withMock(
     () => mockGetPositions(),
     () => apiFetch<MasterItem[]>("/positions")
+  );
+}
+
+export async function getSkills(): Promise<MasterItem[]> {
+  return withMock(
+    () => mockGetSkills(),
+    () => apiFetch<MasterItem[]>("/skills")
+  );
+}
+
+export async function getCredentials(): Promise<MasterItem[]> {
+  return withMock(
+    () => mockGetCredentials(),
+    () => apiFetch<MasterItem[]>("/credentials")
+  );
+}
+
+export async function getExperiences(): Promise<MasterItem[]> {
+  return withMock(
+    () => mockGetExperiences(),
+    () => apiFetch<MasterItem[]>("/experiences")
+  );
+}
+
+export async function getProjects(): Promise<MasterItem[]> {
+  return withMock(
+    () => mockGetProjects(),
+    () => apiFetch<MasterItem[]>("/projects")
   );
 }
 

@@ -2,7 +2,7 @@
 // 形は AI_SPECIFICATION.md のレスポンス例に準拠。ID は仕様どおり UUIDv7 で生成する。
 // （実APIが揃うまでの暫定データ。バックエンドのシードとは独立。）
 
-import type { EmployeeExperience, MasterItem, Role, Seat } from "@/lib/types";
+import type { MasterItem, Role, Seat } from "@/lib/types";
 
 /**
  * モック用の固定ID（UUIDv7 形式）。mockId() だと読み込みのたびに値が変わり、
@@ -12,6 +12,12 @@ let mockIdSeq = 0;
 function mockId(): string {
   mockIdSeq += 1;
   return `01900000-0000-7000-8000-${mockIdSeq.toString(16).padStart(12, "0")}`;
+}
+
+let mockExtraMasterSeq = 0x1000;
+function mockExtraMasterId(): string {
+  mockExtraMasterSeq += 1;
+  return `01900000-0000-7000-8000-${mockExtraMasterSeq.toString(16).padStart(12, "0")}`;
 }
 
 // ---- マスタ ----
@@ -35,8 +41,55 @@ export const mockPositions: MasterItem[] = [
   { id: mockId(), name: "一般" },
 ];
 
+export const mockSkills: MasterItem[] = [
+  { id: mockExtraMasterId(), name: "React" },
+  { id: mockExtraMasterId(), name: "TypeScript" },
+  { id: mockExtraMasterId(), name: "Node.js" },
+  { id: mockExtraMasterId(), name: "C++" },
+  { id: mockExtraMasterId(), name: "Python" },
+  { id: mockExtraMasterId(), name: "組み込み" },
+  { id: mockExtraMasterId(), name: "提案営業" },
+  { id: mockExtraMasterId(), name: "折衝" },
+  { id: mockExtraMasterId(), name: "生産管理" },
+  { id: mockExtraMasterId(), name: "品質管理" },
+  { id: mockExtraMasterId(), name: "労務" },
+  { id: mockExtraMasterId(), name: "採用" },
+];
+
+export const mockCredentials: MasterItem[] = [
+  { id: mockExtraMasterId(), name: "応用情報技術者" },
+  { id: mockExtraMasterId(), name: "AWS SAP" },
+  { id: mockExtraMasterId(), name: "基本情報技術者" },
+  { id: mockExtraMasterId(), name: "普通自動車免許" },
+  { id: mockExtraMasterId(), name: "QC検定2級" },
+  { id: mockExtraMasterId(), name: "社会保険労務士" },
+];
+
+export const mockExperiences: MasterItem[] = [
+  { id: mockExtraMasterId(), name: "システム設計" },
+  { id: mockExtraMasterId(), name: "チームリード" },
+  { id: mockExtraMasterId(), name: "要件定義" },
+  { id: mockExtraMasterId(), name: "組み込み開発" },
+  { id: mockExtraMasterId(), name: "法人営業" },
+  { id: mockExtraMasterId(), name: "生産ライン改善" },
+  { id: mockExtraMasterId(), name: "人事制度設計" },
+];
+
+export const mockProjects: MasterItem[] = [
+  { id: mockExtraMasterId(), name: "新製品制御システム開発" },
+  { id: mockExtraMasterId(), name: "社内ポータル刷新" },
+  { id: mockExtraMasterId(), name: "センサー制御ファームウェア開発" },
+  { id: mockExtraMasterId(), name: "大手製造業向け導入提案" },
+];
+
 // 拠点IDを引きやすいよう別名を用意
 const [honsha, techCenter] = mockLocations;
+
+function idByName(list: MasterItem[], name: string): string {
+  const item = list.find((entry) => entry.name === name);
+  if (!item) throw new Error(`Unknown mock master: ${name}`);
+  return item.id;
+}
 
 // ---- 座席（拠点・フロアごと） ----
 export interface MockSeat extends Seat {
@@ -50,6 +103,12 @@ export const mockSeats: MockSeat[] = [
   { id: mockId(), locationId: honsha.id, floor: "1F", seatCode: "C-05", x: 40, y: 60 },
   { id: mockId(), locationId: honsha.id, floor: "2F", seatCode: "D-08", x: 70, y: 30 },
 ];
+
+export interface MockEmployeeProject {
+  projectId: string;
+  startDate: string | null;
+  endDate: string | null;
+}
 
 // ---- 社員（内部的なリッチレコード。ここから各レスポンス形を組み立てる） ----
 export interface MockEmployee {
@@ -69,9 +128,10 @@ export interface MockEmployee {
   photoUrl: string | null;
   selfPR: string | null;
   hobbyInfo: string | null;
-  skills: string[];
-  credentials: string[];
-  experiences: EmployeeExperience[];
+  skillIds: string[];
+  credentialIds: string[];
+  experienceIds: string[];
+  projects: MockEmployeeProject[];
 }
 
 export const mockEmployees: MockEmployee[] = [
@@ -92,18 +152,19 @@ export const mockEmployees: MockEmployee[] = [
     photoUrl: null,
     selfPR: "フルスタックでのシステム開発が得意です。",
     hobbyInfo: "キャンプ、サイクリング",
-    skills: ["React", "TypeScript", "Node.js"],
-    credentials: ["応用情報技術者", "AWS SAP"],
-    experiences: [
+    skillIds: ["React", "TypeScript", "Node.js"].map((n) => idByName(mockSkills, n)),
+    credentialIds: ["応用情報技術者", "AWS SAP"].map((n) => idByName(mockCredentials, n)),
+    experienceIds: ["システム設計", "チームリード", "要件定義"].map((n) =>
+      idByName(mockExperiences, n)
+    ),
+    projects: [
       {
-        projectName: "新製品制御システム開発",
-        roleDescription: "リード開発者",
+        projectId: idByName(mockProjects, "新製品制御システム開発"),
         startDate: "2025-04-01",
         endDate: "2026-03-31",
       },
       {
-        projectName: "社内ポータル刷新",
-        roleDescription: "アーキテクト",
+        projectId: idByName(mockProjects, "社内ポータル刷新"),
         startDate: "2024-04-01",
         endDate: "2025-03-31",
       },
@@ -126,12 +187,12 @@ export const mockEmployees: MockEmployee[] = [
     photoUrl: null,
     selfPR: "組み込みからWebまで幅広く対応します。",
     hobbyInfo: "登山、写真",
-    skills: ["C++", "Python", "組み込み"],
-    credentials: ["基本情報技術者"],
-    experiences: [
+    skillIds: ["C++", "Python", "組み込み"].map((n) => idByName(mockSkills, n)),
+    credentialIds: ["基本情報技術者"].map((n) => idByName(mockCredentials, n)),
+    experienceIds: ["組み込み開発", "システム設計"].map((n) => idByName(mockExperiences, n)),
+    projects: [
       {
-        projectName: "センサー制御ファームウェア開発",
-        roleDescription: "開発担当",
+        projectId: idByName(mockProjects, "センサー制御ファームウェア開発"),
         startDate: "2025-01-01",
         endDate: null,
       },
@@ -154,12 +215,12 @@ export const mockEmployees: MockEmployee[] = [
     photoUrl: null,
     selfPR: "顧客折衝と提案が得意です。",
     hobbyInfo: "ヨガ、料理",
-    skills: ["提案営業", "折衝"],
-    credentials: ["普通自動車免許"],
-    experiences: [
+    skillIds: ["提案営業", "折衝"].map((n) => idByName(mockSkills, n)),
+    credentialIds: ["普通自動車免許"].map((n) => idByName(mockCredentials, n)),
+    experienceIds: ["法人営業"].map((n) => idByName(mockExperiences, n)),
+    projects: [
       {
-        projectName: "大手製造業向け導入提案",
-        roleDescription: "営業担当",
+        projectId: idByName(mockProjects, "大手製造業向け導入提案"),
         startDate: "2024-07-01",
         endDate: "2025-06-30",
       },
@@ -182,9 +243,10 @@ export const mockEmployees: MockEmployee[] = [
     photoUrl: null,
     selfPR: "製造ラインの改善に取り組んでいます。",
     hobbyInfo: "釣り",
-    skills: ["生産管理", "品質管理"],
-    credentials: ["QC検定2級"],
-    experiences: [],
+    skillIds: ["生産管理", "品質管理"].map((n) => idByName(mockSkills, n)),
+    credentialIds: ["QC検定2級"].map((n) => idByName(mockCredentials, n)),
+    experienceIds: ["生産ライン改善"].map((n) => idByName(mockExperiences, n)),
+    projects: [],
   },
   {
     id: mockId(),
@@ -203,9 +265,10 @@ export const mockEmployees: MockEmployee[] = [
     photoUrl: null,
     selfPR: "人事制度の企画を担当しています。",
     hobbyInfo: "読書",
-    skills: ["労務", "採用"],
-    credentials: ["社会保険労務士"],
-    experiences: [],
+    skillIds: ["労務", "採用"].map((n) => idByName(mockSkills, n)),
+    credentialIds: ["社会保険労務士"].map((n) => idByName(mockCredentials, n)),
+    experienceIds: ["人事制度設計"].map((n) => idByName(mockExperiences, n)),
+    projects: [],
   },
 ];
 
@@ -213,4 +276,8 @@ export const mockEmployees: MockEmployee[] = [
 export const departmentById = new Map(mockDepartments.map((d) => [d.id, d]));
 export const locationById = new Map(mockLocations.map((l) => [l.id, l]));
 export const positionById = new Map(mockPositions.map((p) => [p.id, p]));
+export const skillById = new Map(mockSkills.map((s) => [s.id, s]));
+export const credentialById = new Map(mockCredentials.map((c) => [c.id, c]));
+export const experienceById = new Map(mockExperiences.map((x) => [x.id, x]));
+export const projectById = new Map(mockProjects.map((p) => [p.id, p]));
 export const seatById = new Map<string, MockSeat>(mockSeats.map((s) => [s.id, s]));

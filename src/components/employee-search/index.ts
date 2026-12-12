@@ -10,7 +10,8 @@ export {
   writeHomeSearch,
 } from "./search-form";
 export type { HomeSearchState, SearchFormState } from "./search-form";
-export { SearchField, SearchTextInput, SearchSelect } from "./form-fields";
+export { SearchField, SearchTextInput, SearchSelect, SearchMultiSelect } from "./form-fields";
+export type { SearchMultiSelectProps } from "./form-fields";
 export { useSearchMasters } from "./use-search-masters";
 export { Pagination } from "./Pagination";
 export { SkillTags } from "./SkillTags";

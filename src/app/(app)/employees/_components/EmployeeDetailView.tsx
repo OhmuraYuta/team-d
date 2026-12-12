@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
-import type { EmployeeDetail, EmployeeExperience } from "@/lib/types";
+import type { EmployeeDetail, EmployeeProject } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DetailSection } from "./DetailSection";
 import { ThankYouPanel } from "./ThankYouPanel";
@@ -17,9 +17,11 @@ function formatYearMonth(date: string): string {
   return `${y}年${Number(m)}月`;
 }
 
-function formatPeriod({ startDate, endDate }: EmployeeExperience): string {
-  if (!startDate) return "";
-  return `${formatYearMonth(startDate)}～${endDate ? formatYearMonth(endDate) : "現在"}`;
+function formatPeriod({ startDate, endDate }: EmployeeProject): string {
+  if (!startDate && !endDate) return "";
+  if (startDate && endDate) return `${formatYearMonth(startDate)}～${formatYearMonth(endDate)}`;
+  if (startDate) return `${formatYearMonth(startDate)}～現在`;
+  return `～${formatYearMonth(endDate!)}`;
 }
 
 /**
@@ -33,10 +35,6 @@ function formatPeriod({ startDate, endDate }: EmployeeExperience): string {
 export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
   const name = `${employee.lastName} ${employee.firstName}`;
   const seat = employee.seat ?? null;
-  // 「業務経験」は経験ごとの役割、「過去プロジェクト」はプロジェクト名と期間（APIに別項目が無いため）
-  const roles = [
-    ...new Set(employee.experiences.map((x) => x.roleDescription?.trim()).filter(Boolean)),
-  ] as string[];
 
   const rows: Array<{ label: string; value: React.ReactNode }> = [
     { label: "部署", value: orDash(employee.department) },
@@ -151,26 +149,29 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
         </DetailSection>
         <DetailSection
           title="業務経験"
-          summary={`${roles.length}件の業務経験`}
+          summary={`${employee.experiences.length}件の業務経験`}
           className="order-2 md:order-none @3xl:col-span-2"
         >
-          <BulletList items={roles} />
+          <BulletList items={employee.experiences} />
         </DetailSection>
         <DetailSection
           title="過去プロジェクト"
-          summary={`${employee.experiences.length}件のプロジェクト`}
+          summary={`${employee.projects.length}件のプロジェクト`}
           className="order-4 md:order-none @3xl:col-span-3"
         >
-          {employee.experiences.length === 0 ? (
+          {employee.projects.length === 0 ? (
             "-"
           ) : (
             <ul className="flex flex-col gap-3">
-              {employee.experiences.map((x, i) => (
-                <li key={`${x.projectName}-${i}`}>
-                  <p>・{x.projectName}</p>
-                  <p className="pl-[1em] text-[10px] md:text-xs">{formatPeriod(x)}</p>
-                </li>
-              ))}
+              {employee.projects.map((project, i) => {
+                const period = formatPeriod(project);
+                return (
+                  <li key={`${project.name}-${i}`}>
+                    <p>・{project.name}</p>
+                    {period && <p className="pl-[1em] text-[10px] md:text-xs">{period}</p>}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </DetailSection>

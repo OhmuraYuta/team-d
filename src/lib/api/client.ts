@@ -72,11 +72,21 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   return body as T;
 }
 
-/** クエリ文字列を組み立てる（空値は除外。数値も受け付ける）。 */
-export function toQueryString(params: Record<string, string | number | undefined>): string {
-  const entries = Object.entries(params)
-    .filter((entry) => entry[1] !== undefined && entry[1] !== "")
-    .map(([key, value]) => [key, String(value)] as [string, string]);
-  const qs = new URLSearchParams(entries).toString();
-  return qs ? `?${qs}` : "";
+/** クエリ文字列を組み立てる（空値は除外。数値・配列も受け付ける）。 */
+export function toQueryString(
+  params: Record<string, string | number | string[] | undefined>
+): string {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === "") continue;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item !== "") qs.append(key, item);
+      }
+    } else {
+      qs.append(key, String(value));
+    }
+  }
+  const str = qs.toString();
+  return str ? `?${str}` : "";
 }

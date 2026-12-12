@@ -25,21 +25,23 @@ export interface EmployeeSummary {
   position: string | null;
   email: string;
   photoUrl: string | null;
-  /**
-   * 検索結果テーブルの「主なスキル」「資格」列で使用（Figmaデザイン準拠）。
-   * 注: AI_SPECIFICATION.md 4.2 の GET /employees のレスポンス例には含まれていない。
-   * バックエンドと要調整。実APIが返さない場合に備え、利用側は空配列フォールバックすること。
-   */
+  /** 検索結果テーブルの「主なスキル」「資格」列で使用（AI_SPECIFICATION.md 4.2 準拠）。 */
   skills?: string[];
   credentials?: string[];
 }
 
-/** 業務経験・プロジェクト履歴 */
-export interface EmployeeExperience {
-  projectName: string;
-  roleDescription: string | null;
+/** 過去プロジェクト参画履歴（GET /employees/:id の projects 要素） */
+export interface EmployeeProject {
+  name: string;
   startDate: string | null; // ISO date (YYYY-MM-DD)
   endDate: string | null;
+}
+
+/** 過去プロジェクト参画履歴入力（POST/PUT /admin/employees の projects 要素） */
+export interface EmployeeProjectInput {
+  projectId: string;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 /** 座席情報 */
@@ -71,7 +73,8 @@ export interface EmployeeDetail {
   photoUrl: string | null;
   skills: string[];
   credentials: string[];
-  experiences: EmployeeExperience[];
+  experiences: string[];
+  projects: EmployeeProject[];
   selfPR: string | null;
   hobbyInfo: string | null;
   seat: Seat | null;
@@ -95,18 +98,15 @@ export interface EmployeeSearchParams {
   employeeId?: string; // 完全一致
   lastName?: string; // 部分一致
   firstName?: string; // 部分一致
-  departmentId?: string; // 完全一致
-  locationId?: string; // 完全一致
-  positionId?: string; // 完全一致
-  skill?: string; // 部分一致
-  credential?: string; // 部分一致
-  project?: string; // 部分一致
-  hobby?: string; // 部分一致
-
-  // --- 以下は Figmaデザインの検索条件フォームにあるが、仕様書のクエリパラメータに
-  //     定義が無い項目。バックエンドと要調整。 ---
   email?: string; // 社内メール（部分一致）
-  experience?: string; // 業務経験（部分一致）
+  departmentId?: string; // 完全一致（UUIDv7）
+  locationId?: string; // 完全一致（UUIDv7）
+  positionId?: string; // 完全一致（UUIDv7）
+  skill?: string[]; // スキルID配列（UUIDv7・AND条件）
+  credential?: string[]; // 資格ID配列（UUIDv7・AND条件）
+  experience?: string[]; // 業務経験ID配列（UUIDv7・AND条件）
+  project?: string[]; // 過去プロジェクトID配列（UUIDv7・AND条件）
+  hobby?: string; // 部分一致
 
   // --- ページネーション（AI_SPECIFICATION.md 4.2） ---
   page?: number; // 1始まり（既定 1）
@@ -189,12 +189,8 @@ export interface EmployeeInput {
   hobbyInfo?: string | null;
   skills?: string[];
   credentials?: string[];
-  experiences?: {
-    projectName: string;
-    roleDescription?: string;
-    startDate?: string;
-    endDate?: string;
-  }[];
+  experiences?: string[];
+  projects?: EmployeeProjectInput[];
 }
 
 /** 管理画面の社員一覧行（ロック状態を含む） */

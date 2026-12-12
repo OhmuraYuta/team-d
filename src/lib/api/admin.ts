@@ -6,7 +6,7 @@ import type { AdminEmployeeRow, EmployeeInput, SeatInput } from "@/lib/types";
 import { apiFetch, withMock } from "./client";
 import { mockGetAdminEmployees, mockUnlockUser } from "./mock/handlers";
 
-const NULLABLE_ARRAY_FIELDS = new Set(["skills", "credentials", "experiences"]);
+const NULLABLE_ARRAY_FIELDS = new Set(["skills", "credentials", "experiences", "projects"]);
 
 function employeeFormData(input: Partial<EmployeeInput>): FormData {
   const form = new FormData();
