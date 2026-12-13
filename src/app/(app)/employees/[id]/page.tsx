@@ -58,7 +58,18 @@ export default function EmployeeDetailPage() {
       </Link>
 
       {state.status === "loading" && <LoadingOverlay label="読み込み中" />}
-      {state.status === "ok" && <EmployeeDetailView employee={state.employee} />}
+      {state.status === "ok" && (
+        <EmployeeDetailView
+          employee={state.employee}
+          onProfileUpdated={({ selfPR, hobbyInfo }) => {
+            setState((prev) =>
+              prev.status === "ok"
+                ? { ...prev, employee: { ...prev.employee, selfPR, hobbyInfo } }
+                : prev
+            );
+          }}
+        />
+      )}
       {state.status === "not-found" && <Notice>指定された社員が見つかりませんでした。</Notice>}
       {state.status === "error" && (
         <Notice>社員情報を取得できませんでした。時間をおいて再度お試しください。</Notice>

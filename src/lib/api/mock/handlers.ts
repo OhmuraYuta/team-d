@@ -14,6 +14,8 @@ import type {
   LoginRequest,
   LoginSuccessResponse,
   MasterItem,
+  MyProfileUpdateInput,
+  MyProfileUpdateResponse,
   SendMessageRequest,
   SendMessageResponse,
   ThankYouMessage,
@@ -194,6 +196,30 @@ export function mockSearchEmployees(params: EmployeeSearchParams): EmployeeSearc
 export function mockGetEmployee(id: string): EmployeeDetail | null {
   const emp = mockEmployees.find((e) => e.id === id);
   return emp ? toDetail(emp) : null;
+}
+
+export function mockUpdateMyProfile(
+  userId: string,
+  input: MyProfileUpdateInput
+): MyProfileUpdateResponse {
+  const emp = mockEmployees.find((e) => e.id === userId);
+  if (!emp) {
+    throw new Error("該当社員が見つかりません。");
+  }
+  if (input.selfPR !== undefined) {
+    const trimmed = typeof input.selfPR === "string" ? input.selfPR.trim() : "";
+    emp.selfPR = trimmed === "" ? null : trimmed;
+  }
+  if (input.hobbyInfo !== undefined) {
+    const trimmed = typeof input.hobbyInfo === "string" ? input.hobbyInfo.trim() : "";
+    emp.hobbyInfo = trimmed === "" ? null : trimmed;
+  }
+  return {
+    success: true,
+    selfPR: emp.selfPR ?? "",
+    hobbyInfo: emp.hobbyInfo ?? "",
+    message: "プロフィールを更新しました。",
+  };
 }
 
 // ---- メッセージ ----

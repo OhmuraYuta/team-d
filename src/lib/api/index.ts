@@ -2,7 +2,7 @@
 // 画面側からは `import { searchEmployees, login } from "@/lib/api"` で利用できる。
 export { USE_MOCK, API_BASE, ApiError } from "./client";
 export { login, logout, getMe } from "./auth";
-export { searchEmployees, getEmployee } from "./employees";
+export { searchEmployees, getEmployee, updateMyProfile } from "./employees";
 export { getLatestMessages, sendMessage } from "./messages";
 export { getDepartments, getLocations, getPositions, getSeats } from "./masters";
 export {

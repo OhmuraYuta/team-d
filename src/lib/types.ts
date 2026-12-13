@@ -203,3 +203,17 @@ export interface AdminEmployeeRow extends EmployeeSummary {
   isLocked: boolean;
   failedAttempts: number;
 }
+
+// ---- ログイン中社員自身のプロフィール更新 ----
+
+export interface MyProfileUpdateInput {
+  selfPR?: string | null;
+  hobbyInfo?: string | null;
+}
+
+export interface MyProfileUpdateResponse {
+  success: true;
+  selfPR: string;
+  hobbyInfo: string;
+  message: string;
+}
