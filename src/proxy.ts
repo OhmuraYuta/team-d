@@ -63,7 +63,11 @@ export async function proxy(request: NextRequest) {
         },
         { status: 401 }
       );
-      if (cookieToken || pathname === "/api/v1/auth/me") {
+      if (
+        cookieToken ||
+        pathname === "/api/v1/auth/me" ||
+        pathname === "/api/v1/employees/me/profile"
+      ) {
         clearTokenCookie(response);
       }
       return withCorsHeaders(response, corsHeaders);

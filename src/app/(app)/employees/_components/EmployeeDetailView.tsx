@@ -1,9 +1,14 @@
+"use client";
 /* eslint-disable @next/next/no-img-element */
 
+import { useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@/lib/auth-context";
 import type { EmployeeDetail, EmployeeProject } from "@/lib/types";
+import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { DetailSection } from "./DetailSection";
+import { ProfileEditDialog } from "./ProfileEditDialog";
 import { ThankYouPanel } from "./ThankYouPanel";
 
 /** 値が無ければ「-」（実APIは未設定を空文字で返すことがある） */
@@ -32,7 +37,18 @@ function formatPeriod({ startDate, endDate }: EmployeeProject): string {
  * 高さの低いPC（xl-short: 1366×768 等）は写真・文字・余白を詰めて一画面に収める。
  * それでも足りない極端に低い画面ではカードを潰さず（最低120px）、詳細全体をスクロールさせる。
  */
-export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
+export function EmployeeDetailView({
+  employee,
+  onProfileUpdated,
+}: {
+  employee: EmployeeDetail;
+  onProfileUpdated?: (updated: { selfPR: string; hobbyInfo: string }) => void;
+}) {
+  const { user } = useAuth();
+  const isSelf = user?.id === employee.id;
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
   const name = `${employee.lastName} ${employee.firstName}`;
   const seat = employee.seat ?? null;
 
@@ -72,6 +88,14 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
 
   return (
     <div className="@container xl:-mx-1 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:overflow-y-auto xl:px-1 xl:pb-1.5">
+      {statusMessage && (
+        <p
+          role="status"
+          className="mb-2.5 shrink-0 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success md:mb-4 xl-short:mb-2"
+        >
+          {statusMessage}
+        </p>
+      )}
       {/* プロフィール + ありがとうメッセージ。広い幅では1枚のカードにまとめる */}
       <div className="grid shrink-0 gap-2.5 md:gap-[22px] @3xl:grid-cols-[minmax(0,1fr)_280px] @3xl:gap-5 @5xl:rounded-lg @5xl:border @5xl:border-input @5xl:bg-card @5xl:p-2.5 @5xl:shadow-card">
         <div className="rounded-lg border border-input bg-card md:shadow-card @5xl:rounded-none @5xl:border-0 @5xl:shadow-none">
@@ -79,8 +103,18 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
           <div className="md:hidden">
             <div className="flex items-start gap-[26px] px-[17px] pt-[9px] pb-[21px]">
               <Photo src={employee.photoUrl} name={name} className="size-20" />
-              <div className="min-w-0 pt-2">
-                <p className="text-2xl">{name}</p>
+              <div className="min-w-0 flex-1 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-2xl">{name}</p>
+                  {isSelf && (
+                    <EditProfileButton
+                      onClick={() => {
+                        setStatusMessage(null);
+                        setIsEditOpen(true);
+                      }}
+                    />
+                  )}
+                </div>
                 <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-[72px]">
                   <dt>社員ID</dt>
                   <dd>{employee.employeeId}</dd>
@@ -102,7 +136,18 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
               className="h-[180px] w-[150px] text-xl @4xl:h-[280px] @4xl:w-[230px] @4xl:text-2xl xl-short:h-[220px] xl-short:w-[180px] xl-short:text-xl"
             />
             <dl className="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] content-start gap-y-3 text-base @4xl:-mt-1.5 @4xl:grid-cols-[193px_minmax(0,1fr)] @4xl:gap-y-5 @4xl:text-xl @4xl:leading-[1.2] xl-short:mt-0 xl-short:grid-cols-[140px_minmax(0,1fr)] xl-short:gap-y-2 xl-short:text-base">
-              <dd className="col-span-2 text-xl @4xl:text-2xl xl-short:text-xl">{name}</dd>
+              <dd className="col-span-2 flex flex-wrap items-center justify-between gap-2 text-xl @4xl:text-2xl xl-short:text-xl">
+                <span>{name}</span>
+                {isSelf && (
+                  <EditProfileButton
+                    onClick={() => {
+                      setStatusMessage(null);
+                      setIsEditOpen(true);
+                    }}
+                    className="shrink-0"
+                  />
+                )}
+              </dd>
               <InfoRow label="社員ID" value={employee.employeeId} />
               {rows.map((r) => (
                 <InfoRow key={r.label} label={r.label} value={r.value} />
@@ -179,7 +224,29 @@ export function EmployeeDetailView({ employee }: { employee: EmployeeDetail }) {
           <p className="whitespace-pre-wrap">{orDash(employee.selfPR)}</p>
         </DetailSection>
       </div>
+
+      {isSelf && (
+        <ProfileEditDialog
+          open={isEditOpen}
+          initialSelfPR={employee.selfPR ?? ""}
+          initialHobbyInfo={employee.hobbyInfo ?? ""}
+          onClose={() => setIsEditOpen(false)}
+          onSaved={({ selfPR, hobbyInfo, message }) => {
+            onProfileUpdated?.({ selfPR, hobbyInfo });
+            setStatusMessage(message);
+            setIsEditOpen(false);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function EditProfileButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  return (
+    <Button type="button" variant="outline" size="sm" onClick={onClick} className={className}>
+      プロフィールを編集
+    </Button>
   );
 }
 
