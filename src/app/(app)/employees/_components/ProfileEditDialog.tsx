@@ -47,6 +47,7 @@ function ProfileEditModalContent({
 }: Omit<ProfileEditDialogProps, "open">) {
   const { user } = useAuth();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const backdropPointerDownRef = useRef(false);
   const titleId = useId();
   const hobbyId = useId();
   const selfPRId = useId();
@@ -114,8 +115,13 @@ function ProfileEditModalContent({
         e.preventDefault();
         if (!saving) onClose();
       }}
+      onPointerDown={(e) => {
+        backdropPointerDownRef.current = e.target === dialogRef.current;
+      }}
       onClick={(e) => {
-        if (e.target === dialogRef.current && !saving) {
+        const startedOnBackdrop = backdropPointerDownRef.current;
+        backdropPointerDownRef.current = false;
+        if (startedOnBackdrop && e.target === dialogRef.current && !saving) {
           onClose();
         }
       }}
