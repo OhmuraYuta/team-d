@@ -92,10 +92,10 @@ export function SearchResults({
       ) : (
         <>
           {/* 全画面幅で同じ7列の表。幅が足りないとき（スマホ・タブレット）は横にスクロールする */}
-          <div className="min-h-0 flex-1 overflow-auto">
-            <table className="w-full min-w-[960px] border-collapse text-sm">
-              <thead className={STICKY_HEAD}>
-                <tr className="border-y border-input bg-skill-bg text-left">
+          <div className="min-h-0 flex-1 overflow-auto border-t border-input">
+            <table className="w-full min-w-[960px] border-separate border-spacing-0 text-sm">
+              <thead>
+                <tr className="text-left">
                   <Th className="w-[110px]">社員ID</Th>
                   <Th className="w-[180px]">
                     {/* 写真(30px)+間隔(10px)の分ずらし、名前の書き出しにそろえる */}
@@ -110,7 +110,7 @@ export function SearchResults({
               </thead>
               <tbody>
                 {rows.map((e) => (
-                  <tr key={e.id} className="h-[60px] border-b border-input">
+                  <tr key={e.id} className="h-[60px]">
                     <Td className="max-lg:text-xs">{e.employeeId}</Td>
                     <Td>
                       <Link
@@ -150,17 +150,27 @@ export function SearchResults({
 }
 
 /**
- * 表の見出し行をスクロールしても上に残す。border-collapse の表では固定した見出しの罫線が
- * 一緒に動かないため、下線は影で描く。
+ * 表の見出しセルをスクロールしても上に残す。
+ * border-separate と組み合わせて各 th に sticky・背景・下線を付けることで、
+ * border-collapse 特有のズレや上端の隙間から後ろの行が透ける現象を防ぐ。
  */
-const STICKY_HEAD = "sticky top-0 z-10 shadow-[0_1px_0_var(--color-input)]";
-
 function Th({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <th className={cn("px-3 py-2.5 text-sm font-normal", className)}>{children}</th>;
+  return (
+    <th
+      className={cn(
+        "sticky top-0 z-10 border-b border-input bg-skill-bg px-3 py-2.5 text-left text-sm font-normal",
+        className
+      )}
+    >
+      {children}
+    </th>
+  );
 }
 
 function Td({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <td className={cn("px-3 py-2 align-middle", className)}>{children}</td>;
+  return (
+    <td className={cn("border-b border-input px-3 py-2 align-middle", className)}>{children}</td>
+  );
 }
 
 /**
