@@ -41,6 +41,7 @@ export function EmployeeDetailView({
   employee,
   onProfileUpdated,
   onStartAdminEdit,
+  onRequestAdminDelete,
   isLoadingAdminEdit = false,
   externalStatusMessage = null,
   externalErrorMessage = null,
@@ -49,6 +50,7 @@ export function EmployeeDetailView({
   employee: EmployeeDetail;
   onProfileUpdated?: (updated: { selfPR: string; hobbyInfo: string }) => void;
   onStartAdminEdit?: () => void;
+  onRequestAdminDelete?: () => void;
   isLoadingAdminEdit?: boolean;
   externalStatusMessage?: string | null;
   externalErrorMessage?: string | null;
@@ -68,6 +70,7 @@ export function EmployeeDetailView({
       : employee.photoUrl;
   const activeStatusMessage = statusMessage ?? externalStatusMessage;
   const showAdminEdit = isAdmin && Boolean(onStartAdminEdit);
+  const showAdminDelete = isAdmin && !isSelf && Boolean(onRequestAdminDelete);
   const showSelfProfileEdit = !showAdminEdit && isSelf;
 
   const rows: Array<{ label: string; value: React.ReactNode }> = [
@@ -132,14 +135,27 @@ export function EmployeeDetailView({
               <div className="min-w-0 flex-1 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-2xl">{name}</p>
-                  {showAdminEdit && (
-                    <AdminEditButton
-                      isLoading={isLoadingAdminEdit}
-                      onClick={() => {
-                        setStatusMessage(null);
-                        onStartAdminEdit?.();
-                      }}
-                    />
+                  {(showAdminEdit || showAdminDelete) && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {showAdminEdit && (
+                        <AdminEditButton
+                          isLoading={isLoadingAdminEdit}
+                          onClick={() => {
+                            setStatusMessage(null);
+                            onStartAdminEdit?.();
+                          }}
+                        />
+                      )}
+                      {showAdminDelete && (
+                        <AdminDeleteButton
+                          disabled={isLoadingAdminEdit}
+                          onClick={() => {
+                            setStatusMessage(null);
+                            onRequestAdminDelete?.();
+                          }}
+                        />
+                      )}
+                    </div>
                   )}
                   {showSelfProfileEdit && (
                     <EditProfileButton
@@ -173,15 +189,27 @@ export function EmployeeDetailView({
             <dl className="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] content-start gap-y-3 text-base @4xl:-mt-1.5 @4xl:grid-cols-[193px_minmax(0,1fr)] @4xl:gap-y-5 @4xl:text-xl @4xl:leading-[1.2] xl-short:mt-0 xl-short:grid-cols-[140px_minmax(0,1fr)] xl-short:gap-y-2 xl-short:text-base">
               <dd className="col-span-2 flex flex-wrap items-center justify-between gap-2 text-xl @4xl:text-2xl xl-short:text-xl">
                 <span>{name}</span>
-                {showAdminEdit && (
-                  <AdminEditButton
-                    isLoading={isLoadingAdminEdit}
-                    onClick={() => {
-                      setStatusMessage(null);
-                      onStartAdminEdit?.();
-                    }}
-                    className="shrink-0"
-                  />
+                {(showAdminEdit || showAdminDelete) && (
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {showAdminEdit && (
+                      <AdminEditButton
+                        isLoading={isLoadingAdminEdit}
+                        onClick={() => {
+                          setStatusMessage(null);
+                          onStartAdminEdit?.();
+                        }}
+                      />
+                    )}
+                    {showAdminDelete && (
+                      <AdminDeleteButton
+                        disabled={isLoadingAdminEdit}
+                        onClick={() => {
+                          setStatusMessage(null);
+                          onRequestAdminDelete?.();
+                        }}
+                      />
+                    )}
+                  </div>
                 )}
                 {showSelfProfileEdit && (
                   <EditProfileButton
@@ -306,6 +334,32 @@ function AdminEditButton({
       className={cn("font-bold", className)}
     >
       社員情報を編集
+    </Button>
+  );
+}
+
+function AdminDeleteButton({
+  onClick,
+  disabled,
+  className,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "border-destructive/40 font-bold text-destructive hover:bg-destructive/10",
+        className
+      )}
+    >
+      社員を削除
     </Button>
   );
 }

@@ -2,9 +2,11 @@
 export {
   EMPTY_SEARCH_FORM,
   LIMIT_OPTIONS,
+  consumeHomeStatusMessage,
   lastHomeHref,
   readHomeSearch,
   rememberHomeQuery,
+  rememberHomeStatusMessage,
   toSearchForm,
   toSearchParams,
   writeHomeSearch,

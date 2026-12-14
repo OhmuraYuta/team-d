@@ -157,3 +157,27 @@ export function lastHomeHref(): string {
     return "/";
   }
 }
+
+const HOME_STATUS_MESSAGE_KEY = "teamd:homeStatusMessage";
+
+/** トップ画面遷移後に1回だけ表示する完了メッセージを保存する */
+export function rememberHomeStatusMessage(message: string): void {
+  try {
+    sessionStorage.setItem(HOME_STATUS_MESSAGE_KEY, message);
+  } catch {
+    /* ストレージが使えない場合は通知なしで遷移する */
+  }
+}
+
+/** 保存済みのトップ画面向け完了メッセージを取り出して消去する */
+export function consumeHomeStatusMessage(): string | null {
+  try {
+    const message = sessionStorage.getItem(HOME_STATUS_MESSAGE_KEY);
+    if (message !== null) {
+      sessionStorage.removeItem(HOME_STATUS_MESSAGE_KEY);
+    }
+    return message;
+  } catch {
+    return null;
+  }
+}

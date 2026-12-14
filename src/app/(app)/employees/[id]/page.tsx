@@ -3,11 +3,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { ApiError, getAdminEmployee, getEmployee } from "@/lib/api";
+import { useParams, useRouter } from "next/navigation";
+import { ApiError, deleteEmployee, getAdminEmployee, getEmployee } from "@/lib/api";
 import type { AdminEmployeeDetail, EmployeeDetail } from "@/lib/types";
 import { LoadingOverlay } from "@/components/ui";
-import { lastHomeHref } from "@/components/employee-search";
+import { lastHomeHref, rememberHomeStatusMessage } from "@/components/employee-search";
+import { DeleteEmployeeDialog } from "../_components/DeleteEmployeeDialog";
 import { EmployeeDetailView } from "../_components/EmployeeDetailView";
 import { EmployeeFormView } from "../_components/EmployeeFormView";
 
@@ -22,14 +23,18 @@ type EditState =
   | { status: "loading" }
   | { status: "editing"; initialEmployee: AdminEmployeeDetail };
 
-/** 社員情報詳細（/employees/[id]）。管理者は詳細画面内で編集モードに切り替え可能。 */
+/** 社員情報詳細（/employees/[id]）。管理者は詳細画面内で編集・削除が可能。 */
 export default function EmployeeDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
   const [editState, setEditState] = useState<EditState>({ status: "idle" });
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [editLoadError, setEditLoadError] = useState<string | null>(null);
   const [photoVersion, setPhotoVersion] = useState(0);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // 戻り先はトップ画面の検索条件つきURL。sessionStorage を読むためハイドレーション後に反映する
   const [backHref, setBackHref] = useState("/");
@@ -51,6 +56,8 @@ export default function EmployeeDetailPage() {
     setEditState({ status: "idle" });
     setStatusMessage(null);
     setEditLoadError(null);
+    setIsDeleteDialogOpen(false);
+    setDeleteError(null);
     fetchEmployee(id)
       .then((employee) => {
         if (!active) return;
@@ -97,6 +104,47 @@ export default function EmployeeDetailPage() {
     }
   };
 
+  const handleRequestAdminDelete = () => {
+    setStatusMessage(null);
+    setEditLoadError(null);
+    setDeleteError(null);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleCloseDeleteDialog = () => {
+    if (isDeleting) return;
+    setIsDeleteDialogOpen(false);
+    setDeleteError(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (isDeleting || state.status !== "ok") return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteEmployee(state.employee.id);
+      rememberHomeStatusMessage(
+        `社員「${state.employee.lastName} ${state.employee.firstName}（${state.employee.employeeId}）」を削除しました。`
+      );
+      setIsDeleteDialogOpen(false);
+      router.replace(backHref);
+    } catch (err: unknown) {
+      if (
+        err instanceof ApiError &&
+        err.body &&
+        typeof err.body === "object" &&
+        "message" in err.body &&
+        typeof (err.body as { message?: unknown }).message === "string"
+      ) {
+        setDeleteError((err.body as { message: string }).message);
+      } else {
+        setDeleteError("社員の削除に失敗しました。時間をおいて再度お試しください。");
+      }
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const isEditing = editState.status === "editing";
 
   return (
@@ -130,21 +178,33 @@ export default function EmployeeDetailPage() {
         />
       )}
       {state.status === "ok" && !isEditing && (
-        <EmployeeDetailView
-          employee={state.employee}
-          onStartAdminEdit={handleStartAdminEdit}
-          isLoadingAdminEdit={editState.status === "loading"}
-          externalStatusMessage={statusMessage}
-          externalErrorMessage={editLoadError}
-          photoVersion={photoVersion}
-          onProfileUpdated={({ selfPR, hobbyInfo }) => {
-            setState((prev) =>
-              prev.status === "ok"
-                ? { ...prev, employee: { ...prev.employee, selfPR, hobbyInfo } }
-                : prev
-            );
-          }}
-        />
+        <>
+          <EmployeeDetailView
+            employee={state.employee}
+            onStartAdminEdit={handleStartAdminEdit}
+            onRequestAdminDelete={handleRequestAdminDelete}
+            isLoadingAdminEdit={editState.status === "loading"}
+            externalStatusMessage={statusMessage}
+            externalErrorMessage={editLoadError}
+            photoVersion={photoVersion}
+            onProfileUpdated={({ selfPR, hobbyInfo }) => {
+              setState((prev) =>
+                prev.status === "ok"
+                  ? { ...prev, employee: { ...prev.employee, selfPR, hobbyInfo } }
+                  : prev
+              );
+            }}
+          />
+          <DeleteEmployeeDialog
+            open={isDeleteDialogOpen}
+            employeeName={`${state.employee.lastName} ${state.employee.firstName}`}
+            employeeCode={state.employee.employeeId}
+            deleting={isDeleting}
+            error={deleteError}
+            onClose={handleCloseDeleteDialog}
+            onConfirm={handleConfirmDelete}
+          />
+        </>
       )}
       {state.status === "not-found" && <Notice>指定された社員が見つかりませんでした。</Notice>}
       {state.status === "error" && (

@@ -8,6 +8,7 @@ import { ThankYouMessages } from "./_components/ThankYouMessages";
 import {
   LIMIT_OPTIONS,
   SearchConditions,
+  consumeHomeStatusMessage,
   readHomeSearch,
   rememberHomeQuery,
   toSearchForm,
@@ -45,6 +46,15 @@ function TopPageContent() {
   const [results, setResults] = useState<EmployeeSummary[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const message = consumeHomeStatusMessage();
+    if (message) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setStatusMessage(message);
+    }
+  }, []);
 
   const runSearch = useCallback(async ({ params, page, limit }: HomeSearchState) => {
     setLoading(true);
@@ -82,6 +92,22 @@ function TopPageContent() {
   return (
     // 最大幅はページごとに決める（シェル側では制限しない）
     <div className="mx-auto flex w-full max-w-[1260px] flex-col gap-2.5">
+      {statusMessage && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
+        >
+          <span>{statusMessage}</span>
+          <button
+            type="button"
+            onClick={() => setStatusMessage(null)}
+            aria-label="閉じる"
+            className="min-h-6 min-w-6 shrink-0 rounded px-1.5 py-0.5 text-xs hover:bg-success/15"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       <ThankYouMessages />
       <SearchConditions onSearch={handleSearch} values={formValues} />
       <SearchResults
