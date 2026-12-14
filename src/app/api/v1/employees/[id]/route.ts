@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { QueryResultRow } from "pg";
-import { getAuthUser } from "@/lib/auth";
+import { getAuthUser, resolveActiveAccount } from "@/lib/auth";
 import { query } from "@/lib/db";
 import type { ErrorResponse } from "@/lib/types/auth";
 import { isUuidV7 } from "@/lib/uuid";
@@ -113,7 +113,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         seat.y,
         e.is_locked,
         e.failed_attempts,
-        e.locked_at
+        e.locked_at AT TIME ZONE 'UTC' AS locked_at
       FROM employees e
       LEFT JOIN departments d ON d.id = e.department_id
       LEFT JOIN locations l ON l.id = e.location_id
@@ -147,7 +147,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       : undefined;
 
     const authUser = await getAuthUser(request);
-    const isAdmin = authUser?.role === "ADMIN";
+    const activeAccount = authUser ? await resolveActiveAccount(authUser) : null;
+    const isAdmin = activeAccount?.status === "ok" && activeAccount.user.role === "ADMIN";
 
     return NextResponse.json({
       id: employee.id,
