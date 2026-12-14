@@ -25,7 +25,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-91px)] min-h-[520px] w-full max-w-[1260px] flex-col gap-5 lg:h-[calc(100dvh-99px)]">
+    <div className="mx-auto flex min-h-[calc(100dvh-91px)] w-full max-w-[1260px] flex-col gap-5 lg:h-[calc(100dvh-99px)] lg:min-h-[640px]">
       {children}
     </div>
   );
