@@ -181,7 +181,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 ## 4. API Endpoints (API設計)
 
-すべてのAPIのベースURLは `/api/v1` とします。リクエスト/レスポンスは `application/json` 形式です。
+すべてのAPIのベースURLは `/api/v1` とします。リクエスト/レスポンスは原則 `application/json` 形式です（ただし顔写真アップロードを伴う社員登録・更新API `POST /admin/employees`・`PUT /admin/employees/:id` は `multipart/form-data` および `application/json` に対応します）。
 
 ### 4.1 認証系
 
@@ -280,7 +280,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   - `experience` (UUIDv7値の配列、AND条件。例: `?experience=<uuid1>&experience=<uuid2>`)
   - `project` (UUIDv7値の配列、AND条件。例: `?project=<uuid1>&project=<uuid2>`)
   - `hobby` (趣味、部分一致)
-  - `page` (ページ番号、1始まり、デフォルト `1`、最小 `1`)
+  - `page` (ページ番号、1始まり、デフォルト `1`、最小 `1`、最大 `10000`)
   - `perPage` (1ページあたりの件数、デフォルト `20`、最小 `1`、最大 `100`)
 - **ページネーション仕様**:
   - `totalCount` は検索条件に合致した全件数、`totalPages` は `ceil(totalCount / perPage)`。
