@@ -62,8 +62,11 @@ export function toSearchParams(form: SearchFormState): EmployeeSearchParams {
 // ---- トップ画面の検索状態とURLの相互変換 ----
 // 検索条件・ページ・表示件数をURLのクエリに持たせ、社員詳細から戻っても復元できるようにする。
 
-/** 表示件数の選択肢（先頭が既定値） */
+/** 表示件数の選択肢 */
 export const LIMIT_OPTIONS = [6, 10, 20, 50];
+
+/** 表示件数の既定値（AI_SPECIFICATION.md 4.2 の perPage デフォルトに合わせる） */
+export const DEFAULT_LIMIT = 20;
 
 export interface HomeSearchState {
   params: EmployeeSearchParams;
@@ -94,7 +97,7 @@ export function readHomeSearch(query: URLSearchParams): HomeSearchState {
   return {
     params,
     page: Number.isInteger(page) && page >= 1 ? page : 1,
-    limit: LIMIT_OPTIONS.includes(limit) ? limit : LIMIT_OPTIONS[0],
+    limit: LIMIT_OPTIONS.includes(limit) ? limit : DEFAULT_LIMIT,
   };
 }
 
@@ -114,7 +117,7 @@ export function writeHomeSearch({ params, page, limit }: HomeSearchState): strin
     }
   }
   if (page !== 1) query.set("page", String(page));
-  if (limit !== LIMIT_OPTIONS[0]) query.set("limit", String(limit));
+  if (limit !== DEFAULT_LIMIT) query.set("limit", String(limit));
   return query.toString();
 }
 

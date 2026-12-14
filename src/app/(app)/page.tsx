@@ -6,7 +6,7 @@ import { searchEmployees } from "@/lib/api";
 import type { EmployeeSearchParams, EmployeeSummary } from "@/lib/types";
 import { ThankYouMessages } from "./_components/ThankYouMessages";
 import {
-  LIMIT_OPTIONS,
+  DEFAULT_LIMIT,
   SearchConditions,
   consumeHomeStatusMessage,
   readHomeSearch,
@@ -37,7 +37,7 @@ function TopPageContent() {
   const queryString = useSearchParams().toString();
   const search = useMemo(() => readHomeSearch(new URLSearchParams(queryString)), [queryString]);
   // 入力欄に戻す値。ページ送り等では変えず、条件が変わったときだけ作り直す
-  const paramsQuery = writeHomeSearch({ params: search.params, page: 1, limit: LIMIT_OPTIONS[0] });
+  const paramsQuery = writeHomeSearch({ params: search.params, page: 1, limit: DEFAULT_LIMIT });
   const formValues = useMemo(
     () => toSearchForm(readHomeSearch(new URLSearchParams(paramsQuery)).params),
     [paramsQuery]
