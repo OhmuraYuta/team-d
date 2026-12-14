@@ -478,7 +478,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 - **概要**: 管理者による指定社員（管理者自身を含む全ユーザー）のパスワード変更・再設定。
 - **認証・認可**: 必須（`ADMIN` ロールのみ。未認証は `401`、一般社員は `403 Forbidden`）。
 - **パスパラメータ**:
-  - `:id`: 対象社員ID（UUID。形式不正は `400`、該当社員なしは `404`）。
+  - `:id`: 対象社員ID（UUIDv7。形式不正は `400`、該当社員なしは `404`）。
 - **Request Body**:
   ```json
   {
@@ -495,7 +495,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
     "message": "パスワードを変更しました。"
   }
   ```
-- **Response (Bad Request 400)**: UUID形式不正、JSON形式不正、許可外フィールドの指定、必須項目不足、または文字数制限違反の場合。
+- **Response (Bad Request 400)**: UUIDv7形式不正、JSON形式不正、許可外フィールドの指定、必須項目不足、または文字数制限違反の場合。
 - **Response (Unauthorized 401)**: 未認証。
 - **Response (Forbidden 403)**: 権限不足（管理者以外）。
 - **Response (Not Found 404)**: 指定された社員が存在しない場合。

@@ -4,8 +4,8 @@ import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { validateNewPassword } from "@/lib/password";
 import type { ErrorResponse, PasswordChangeSuccessResponse } from "@/lib/types/auth";
+import { isUuidV7 } from "@/lib/uuid";
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_FIELDS = new Set(["newPassword"]);
 
 function badRequest(message: string): NextResponse<ErrorResponse> {
@@ -24,8 +24,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   if (authResult.errorResponse) return authResult.errorResponse;
 
   const { id } = await params;
-  if (!uuidPattern.test(id)) {
-    return badRequest("社員IDは有効なUUIDで指定してください。");
+  if (!isUuidV7(id)) {
+    return badRequest("社員IDは有効なUUIDv7で指定してください。");
   }
 
   let rawBody: unknown;

@@ -323,12 +323,18 @@ describe("[4.4] PUT /admin/users/:id/password（管理者による全ユーザ�
     expect(res.status).toBe(401);
   });
 
-  it("UUID形式不正は 400、存在しない社員IDは 404 NOT_FOUND", async () => {
+  it("UUIDv7形式不正（非UUID・UUIDv4）は 400、存在しない社員IDは 404 NOT_FOUND", async () => {
     const invalidIdRes = await putAdminPassword("not-a-uuid", {
       cookie: adminCookie,
       body: { newPassword: "ValidPassword123" },
     });
     expect(invalidIdRes.status).toBe(400);
+
+    const uuidv4Res = await putAdminPassword("550e8400-e29b-41d4-a716-446655440000", {
+      cookie: adminCookie,
+      body: { newPassword: "ValidPassword123" },
+    });
+    expect(uuidv4Res.status).toBe(400);
 
     const notFoundRes = await putAdminPassword("01907d72-0000-7000-8000-000000000000", {
       cookie: adminCookie,
