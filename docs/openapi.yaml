@@ -746,6 +746,52 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           
   /admin/employees/{id}:
+    get:
+      summary: 社員編集用詳細の取得 (管理者機能)
+      description: 編集画面の初期表示用に、ロールや各マスタID・過去プロジェクト参画履歴を含む社員情報を取得します。
+      tags:
+        - Admin
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 取得成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEmployeeDetail'
+        '400':
+          description: UUID形式不正
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 権限不足 (管理者以外)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 指定された社員が見つからない場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     put:
       summary: 社員情報の更新 (管理者機能)
       tags:
@@ -1528,6 +1574,85 @@ components:
         message:
           type: string
           example: 社員を登録しました。
+    AdminEmployeeDetail:
+      type: object
+      required:
+        - id
+        - loginId
+        - lastName
+        - firstName
+        - email
+        - role
+        - departmentId
+        - locationId
+        - positionId
+        - seatId
+        - photoUrl
+        - selfPR
+        - hobbyInfo
+        - skills
+        - credentials
+        - experiences
+        - projects
+      properties:
+        id:
+          type: string
+          format: uuid
+        loginId:
+          type: string
+        lastName:
+          type: string
+        firstName:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [EMPLOYEE, ADMIN]
+        departmentId:
+          type: string
+          format: uuid
+          nullable: true
+        locationId:
+          type: string
+          format: uuid
+          nullable: true
+        positionId:
+          type: string
+          format: uuid
+          nullable: true
+        seatId:
+          type: string
+          format: uuid
+          nullable: true
+        photoUrl:
+          type: string
+          nullable: true
+        selfPR:
+          type: string
+          nullable: true
+        hobbyInfo:
+          type: string
+          nullable: true
+        skills:
+          type: array
+          items:
+            type: string
+            format: uuid
+        credentials:
+          type: array
+          items:
+            type: string
+            format: uuid
+        experiences:
+          type: array
+          items:
+            type: string
+            format: uuid
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeProjectInput'
     MyProfileUpdateInput:
       type: object
       additionalProperties: false

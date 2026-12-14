@@ -104,7 +104,10 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  if ((pathname === "/admin" || pathname.startsWith("/admin/")) && verifiedUser.role !== "ADMIN") {
+  // 管理者専用画面への一般社員アクセスはトップ画面へリダイレクトする（AI_SPECIFICATION.md 6.1）
+  const isAdminOnlyPage =
+    pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/employees/new";
+  if (isAdminOnlyPage && verifiedUser.role !== "ADMIN") {
     const response = NextResponse.redirect(new URL("/", request.url));
     return refreshSlidingSessionIfNeeded(response, verifiedUser);
   }

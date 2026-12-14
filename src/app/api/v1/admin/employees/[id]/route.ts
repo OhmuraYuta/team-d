@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { QueryResultRow } from "pg";
 import { requireAdmin } from "@/lib/auth";
-import { pool } from "@/lib/db";
-import { ErrorResponse } from "@/lib/types/auth";
+import { pool, query } from "@/lib/db";
+import { ErrorResponse, Role } from "@/lib/types/auth";
 import { EmployeeProjectInput } from "@/lib/types/employee";
 import { EmployeeFormError, parseEmployeeRequest } from "@/lib/api/employee-form";
 import {
@@ -85,6 +86,127 @@ function isDatabaseError(error: unknown): error is { code: string } {
   return typeof error === "object" && error !== null && "code" in error;
 }
 
+interface AdminEmployeeDetailRow extends QueryResultRow {
+  id: string;
+  login_id: string;
+  last_name: string;
+  first_name: string;
+  email: string;
+  role: Role;
+  department_id: string | null;
+  location_id: string | null;
+  position_id: string | null;
+  seat_id: string | null;
+  photo_url: string | null;
+  self_pr: string | null;
+  hobby_info: string | null;
+  skills: string[];
+  credentials: string[];
+  experiences: string[];
+  projects: Array<{ projectId: string; startDate: string | null; endDate: string | null }>;
+}
+
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const authResult = await requireAdmin(request);
+  if (authResult.errorResponse) return authResult.errorResponse;
+
+  const { id } = await params;
+  if (!uuidPattern.test(id)) {
+    return badRequest("社員IDは有効なUUIDで指定してください。");
+  }
+
+  try {
+    const result = await query<AdminEmployeeDetailRow>(
+      `SELECT
+        e.id,
+        e.login_id,
+        e.last_name,
+        e.first_name,
+        e.email,
+        e.role,
+        e.department_id,
+        e.location_id,
+        e.position_id,
+        e.seat_id,
+        e.photo_url,
+        e.self_pr,
+        e.hobby_info,
+        COALESCE((
+          SELECT json_agg(es.skill_id ORDER BY s.name, s.id)
+          FROM employee_skills es
+          JOIN skills s ON s.id = es.skill_id
+          WHERE es.employee_id = e.id
+        ), '[]'::json) AS skills,
+        COALESCE((
+          SELECT json_agg(ec.credential_id ORDER BY c.name, c.id)
+          FROM employee_credentials ec
+          JOIN credentials c ON c.id = ec.credential_id
+          WHERE ec.employee_id = e.id
+        ), '[]'::json) AS credentials,
+        COALESCE((
+          SELECT json_agg(ee.experience_id ORDER BY ex.name, ex.id)
+          FROM employee_experiences ee
+          JOIN experiences ex ON ex.id = ee.experience_id
+          WHERE ee.employee_id = e.id
+        ), '[]'::json) AS experiences,
+        COALESCE((
+          SELECT json_agg(
+            json_build_object(
+              'projectId', ep.project_id,
+              'startDate', TO_CHAR(ep.start_date, 'YYYY-MM-DD'),
+              'endDate', TO_CHAR(ep.end_date, 'YYYY-MM-DD')
+            )
+            ORDER BY ep.start_date DESC NULLS LAST, pr.name, pr.id
+          )
+          FROM employee_projects ep
+          JOIN projects pr ON pr.id = ep.project_id
+          WHERE ep.employee_id = e.id
+        ), '[]'::json) AS projects
+      FROM employees e
+      WHERE e.id = $1`,
+      [id]
+    );
+
+    const employee = result.rows[0];
+    if (!employee) {
+      return NextResponse.json<ErrorResponse>(
+        { success: false, error: "NOT_FOUND", message: "指定された社員が見つかりません。" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      id: employee.id,
+      loginId: employee.login_id,
+      lastName: employee.last_name,
+      firstName: employee.first_name,
+      email: employee.email,
+      role: employee.role,
+      departmentId: employee.department_id,
+      locationId: employee.location_id,
+      positionId: employee.position_id,
+      seatId: employee.seat_id,
+      photoUrl: employee.photo_url,
+      selfPR: employee.self_pr,
+      hobbyInfo: employee.hobby_info,
+      skills: employee.skills,
+      credentials: employee.credentials,
+      experiences: employee.experiences,
+      projects: employee.projects,
+    });
+  } catch (error) {
+    console.error("Admin employee detail error:", error);
+    return NextResponse.json<ErrorResponse>(
+      {
+        success: false,
+        error: "INTERNAL_SERVER_ERROR",
+        message: "社員情報の取得に失敗しました。",
+      },
+      { status: 500 }
+    );
+  }
+}
+
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authResult = await requireAdmin(request);
   if (authResult.errorResponse) return authResult.errorResponse;
@@ -101,7 +223,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     rawBody = parsed.body;
     photo = parsed.photo;
   } catch (error) {
-    return badRequest(error instanceof EmployeeFormError ? error.message : "リクエストボディが不正です。");
+    return badRequest(
+      error instanceof EmployeeFormError ? error.message : "リクエストボディが不正です。"
+    );
   }
 
   if (!isRecord(rawBody))
@@ -204,8 +328,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   let normalizedProjects:
-    | { projectId: string; startDate: string | null; endDate: string | null }[]
-    | null = null;
+    { projectId: string; startDate: string | null; endDate: string | null }[] | null = null;
   if (has("projects")) {
     if (!Array.isArray(body.projects)) {
       return badRequest("projectsは配列で指定してください。");
@@ -244,7 +367,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
   // 既存写真の破壊を避けるため、ファイルはtmpに書き、COMMIT確定後に本番へrenameする。
   // seatIdの空文字は解除(null)とみなす。
-  const seatIdForCheck = has("seatId") && body.seatId !== null && body.seatId !== "" ? body.seatId : null;
+  const seatIdForCheck =
+    has("seatId") && body.seatId !== null && body.seatId !== "" ? body.seatId : null;
 
   const client = await pool.connect();
   let tempPhoto: { tempPath: string; extension: string } | null = null;
@@ -392,7 +516,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     } else if (has("photoUrl")) {
       // photoUrlでのクリア・上書き時は旧アップロードファイルを掃除する。
       const nextPhotoUrl =
-        typeof body.photoUrl === "string" ? body.photoUrl.trim() || null : body.photoUrl ?? null;
+        typeof body.photoUrl === "string" ? body.photoUrl.trim() || null : (body.photoUrl ?? null);
       if (previousPhotoUrl && previousPhotoUrl !== nextPhotoUrl) {
         await removeEmployeePhoto(previousPhotoUrl);
       }
@@ -448,9 +572,10 @@ export async function DELETE(
     await client.query("BEGIN");
 
     // 社員行をロックし、削除対象へのメッセージ追加との競合を防ぐ。
-    const employee = await client.query("SELECT id, photo_url FROM employees WHERE id = $1 FOR UPDATE", [
-      id,
-    ]);
+    const employee = await client.query(
+      "SELECT id, photo_url FROM employees WHERE id = $1 FOR UPDATE",
+      [id]
+    );
     if (employee.rowCount === 0) {
       await client.query("ROLLBACK");
       return NextResponse.json<ErrorResponse>(
@@ -460,10 +585,9 @@ export async function DELETE(
     }
     deletedPhotoUrl = employee.rows[0].photo_url;
 
-    await client.query(
-      "DELETE FROM thank_you_messages WHERE sender_id = $1 OR receiver_id = $1",
-      [id]
-    );
+    await client.query("DELETE FROM thank_you_messages WHERE sender_id = $1 OR receiver_id = $1", [
+      id,
+    ]);
     await client.query("DELETE FROM employees WHERE id = $1", [id]);
     await client.query("COMMIT");
     await removeEmployeePhoto(deletedPhotoUrl);

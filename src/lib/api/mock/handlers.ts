@@ -3,10 +3,12 @@
 
 import { uuidv7 } from "uuidv7";
 import type {
+  AdminEmployeeDetail,
   AdminEmployeeRow,
   AdminMasterMutationResponse,
   AuthUser,
   EmployeeDetail,
+  EmployeeInput,
   EmployeeSearchParams,
   EmployeeSearchResult,
   EmployeeSummary,
@@ -490,4 +492,158 @@ export function mockDeleteMasterItem(type: MasterType, id: string): void {
   }
   list.splice(index, 1);
   map.delete(id);
+}
+
+export function mockCreateEmployee(input: EmployeeInput): { id: string } {
+  const loginId = input.loginId.trim();
+  const email = input.email.trim();
+  if (mockEmployees.some((e) => e.employeeId === loginId)) {
+    throw new ApiError(409, {
+      success: false,
+      error: "CONFLICT",
+      message: "指定された社員ID(loginId)は既に使用されています。",
+    });
+  }
+  if (mockEmployees.some((e) => e.email === email)) {
+    throw new ApiError(409, {
+      success: false,
+      error: "CONFLICT",
+      message: "指定されたメールアドレスは既に使用されています。",
+    });
+  }
+  if (input.seatId && mockEmployees.some((e) => e.seatId === input.seatId)) {
+    throw new ApiError(409, {
+      success: false,
+      error: "CONFLICT",
+      message: "指定された座席は既に他の社員に割り当てられています。",
+    });
+  }
+
+  const id = uuidv7();
+  const photoUrl =
+    input.photo && typeof URL !== "undefined" && typeof URL.createObjectURL === "function"
+      ? URL.createObjectURL(input.photo)
+      : (input.photoUrl ?? null);
+
+  mockEmployees.push({
+    id,
+    employeeId: loginId,
+    password: input.password ?? "",
+    lastName: input.lastName.trim(),
+    firstName: input.firstName.trim(),
+    email,
+    role: input.role,
+    isLocked: false,
+    failedAttempts: 0,
+    departmentId: input.departmentId || null,
+    locationId: input.locationId || null,
+    positionId: input.positionId || null,
+    seatId: input.seatId || null,
+    photoUrl,
+    selfPR: input.selfPR?.trim() || null,
+    hobbyInfo: input.hobbyInfo?.trim() || null,
+    skillIds: [...new Set(input.skills ?? [])],
+    credentialIds: [...new Set(input.credentials ?? [])],
+    experienceIds: [...new Set(input.experiences ?? [])],
+    projects: (input.projects ?? []).map((p) => ({
+      projectId: p.projectId,
+      startDate: p.startDate ?? null,
+      endDate: p.endDate ?? null,
+    })),
+  });
+  return { id };
+}
+
+export function mockGetAdminEmployee(id: string): AdminEmployeeDetail {
+  const emp = mockEmployees.find((e) => e.id === id);
+  if (!emp) {
+    throw new ApiError(404, {
+      success: false,
+      error: "NOT_FOUND",
+      message: "指定された社員が見つかりません。",
+    });
+  }
+  return {
+    id: emp.id,
+    loginId: emp.employeeId,
+    lastName: emp.lastName,
+    firstName: emp.firstName,
+    email: emp.email,
+    role: emp.role,
+    departmentId: emp.departmentId,
+    locationId: emp.locationId,
+    positionId: emp.positionId,
+    seatId: emp.seatId,
+    photoUrl: emp.photoUrl,
+    selfPR: emp.selfPR,
+    hobbyInfo: emp.hobbyInfo,
+    skills: [...emp.skillIds],
+    credentials: [...emp.credentialIds],
+    experiences: [...emp.experienceIds],
+    projects: emp.projects.map((p) => ({
+      projectId: p.projectId,
+      startDate: p.startDate,
+      endDate: p.endDate,
+    })),
+  };
+}
+
+export function mockUpdateEmployee(
+  id: string,
+  input: Partial<EmployeeInput>
+): { success: boolean } {
+  const emp = mockEmployees.find((e) => e.id === id);
+  if (!emp) {
+    throw new ApiError(404, {
+      success: false,
+      error: "NOT_FOUND",
+      message: "指定された社員が見つかりません。",
+    });
+  }
+  if (input.email !== undefined) {
+    const email = input.email.trim();
+    if (mockEmployees.some((e) => e.id !== id && e.email === email)) {
+      throw new ApiError(409, {
+        success: false,
+        error: "CONFLICT",
+        message: "指定されたメールアドレスは既に使用されています。",
+      });
+    }
+    emp.email = email;
+  }
+  if (input.seatId !== undefined) {
+    const seatId = input.seatId || null;
+    if (seatId && mockEmployees.some((e) => e.id !== id && e.seatId === seatId)) {
+      throw new ApiError(409, {
+        success: false,
+        error: "CONFLICT",
+        message: "指定された座席は既に他の社員に割り当てられています。",
+      });
+    }
+    emp.seatId = seatId;
+  }
+  if (input.lastName !== undefined) emp.lastName = input.lastName.trim();
+  if (input.firstName !== undefined) emp.firstName = input.firstName.trim();
+  if (input.role !== undefined) emp.role = input.role;
+  if (input.departmentId !== undefined) emp.departmentId = input.departmentId || null;
+  if (input.locationId !== undefined) emp.locationId = input.locationId || null;
+  if (input.positionId !== undefined) emp.positionId = input.positionId || null;
+  if (input.selfPR !== undefined) emp.selfPR = input.selfPR?.trim() || null;
+  if (input.hobbyInfo !== undefined) emp.hobbyInfo = input.hobbyInfo?.trim() || null;
+  if (input.photo && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+    emp.photoUrl = URL.createObjectURL(input.photo);
+  } else if (input.photoUrl !== undefined) {
+    emp.photoUrl = input.photoUrl?.trim() || null;
+  }
+  if (input.skills !== undefined) emp.skillIds = [...new Set(input.skills)];
+  if (input.credentials !== undefined) emp.credentialIds = [...new Set(input.credentials)];
+  if (input.experiences !== undefined) emp.experienceIds = [...new Set(input.experiences)];
+  if (input.projects !== undefined) {
+    emp.projects = input.projects.map((p) => ({
+      projectId: p.projectId,
+      startDate: p.startDate ?? null,
+      endDate: p.endDate ?? null,
+    }));
+  }
+  return { success: true };
 }

@@ -3,6 +3,7 @@
 // モック時は成功レスポンスを返す（詳細な永続化は座席管理・社員管理の画面ブランチで拡充）。
 import { uuidv7 } from "uuidv7";
 import type {
+  AdminEmployeeDetail,
   AdminEmployeeRow,
   AdminMasterMutationResponse,
   EmployeeInput,
@@ -11,10 +12,13 @@ import type {
 } from "@/lib/types";
 import { apiFetch, withMock } from "./client";
 import {
+  mockCreateEmployee,
   mockCreateMasterItem,
   mockDeleteMasterItem,
+  mockGetAdminEmployee,
   mockGetAdminEmployees,
   mockUnlockUser,
+  mockUpdateEmployee,
   mockUpdateMasterItem,
 } from "./mock/handlers";
 
@@ -66,12 +70,20 @@ export async function unlockUser(id: string): Promise<{ success: boolean }> {
 /** POST /admin/employees 新規社員登録。 */
 export async function createEmployee(input: EmployeeInput): Promise<{ id: string }> {
   return withMock(
-    () => ({ id: uuidv7() }),
+    () => mockCreateEmployee(input),
     () =>
       apiFetch<{ id: string }>("/admin/employees", {
         method: "POST",
         body: employeeFormData(input),
       })
+  );
+}
+
+/** GET /admin/employees/:id 管理者用の社員編集詳細（ロール・各種マスタIDを含む）。 */
+export async function getAdminEmployee(id: string): Promise<AdminEmployeeDetail> {
+  return withMock(
+    () => mockGetAdminEmployee(id),
+    () => apiFetch<AdminEmployeeDetail>(`/admin/employees/${id}`)
   );
 }
 
@@ -81,7 +93,7 @@ export async function updateEmployee(
   input: Partial<EmployeeInput>
 ): Promise<{ success: boolean }> {
   return withMock(
-    () => ({ success: true }),
+    () => mockUpdateEmployee(id, input),
     () =>
       apiFetch<{ success: boolean }>(`/admin/employees/${id}`, {
         method: "PUT",

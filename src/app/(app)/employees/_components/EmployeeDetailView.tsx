@@ -40,17 +40,35 @@ function formatPeriod({ startDate, endDate }: EmployeeProject): string {
 export function EmployeeDetailView({
   employee,
   onProfileUpdated,
+  onStartAdminEdit,
+  isLoadingAdminEdit = false,
+  externalStatusMessage = null,
+  externalErrorMessage = null,
+  photoVersion = 0,
 }: {
   employee: EmployeeDetail;
   onProfileUpdated?: (updated: { selfPR: string; hobbyInfo: string }) => void;
+  onStartAdminEdit?: () => void;
+  isLoadingAdminEdit?: boolean;
+  externalStatusMessage?: string | null;
+  externalErrorMessage?: string | null;
+  photoVersion?: number;
 }) {
   const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const isSelf = user?.id === employee.id;
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const name = `${employee.lastName} ${employee.firstName}`;
   const seat = employee.seat ?? null;
+  const photoSrc =
+    employee.photoUrl && photoVersion > 0 && employee.photoUrl.startsWith("/uploads/")
+      ? `${employee.photoUrl}?v=${photoVersion}`
+      : employee.photoUrl;
+  const activeStatusMessage = statusMessage ?? externalStatusMessage;
+  const showAdminEdit = isAdmin && Boolean(onStartAdminEdit);
+  const showSelfProfileEdit = !showAdminEdit && isSelf;
 
   const rows: Array<{ label: string; value: React.ReactNode }> = [
     { label: "部署", value: orDash(employee.department) },
@@ -88,12 +106,20 @@ export function EmployeeDetailView({
 
   return (
     <div className="@container xl:-mx-1 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:overflow-y-auto xl:px-1 xl:pb-1.5">
-      {statusMessage && (
+      {activeStatusMessage && (
         <p
           role="status"
           className="mb-2.5 shrink-0 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success md:mb-4 xl-short:mb-2"
         >
-          {statusMessage}
+          {activeStatusMessage}
+        </p>
+      )}
+      {externalErrorMessage && (
+        <p
+          role="alert"
+          className="mb-2.5 shrink-0 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive md:mb-4 xl-short:mb-2"
+        >
+          {externalErrorMessage}
         </p>
       )}
       {/* プロフィール + ありがとうメッセージ。広い幅では1枚のカードにまとめる */}
@@ -102,11 +128,20 @@ export function EmployeeDetailView({
           {/* スマホ */}
           <div className="md:hidden">
             <div className="flex items-start gap-[26px] px-[17px] pt-[9px] pb-[21px]">
-              <Photo src={employee.photoUrl} name={name} className="size-20" />
+              <Photo src={photoSrc} name={name} className="size-20" />
               <div className="min-w-0 flex-1 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-2xl">{name}</p>
-                  {isSelf && (
+                  {showAdminEdit && (
+                    <AdminEditButton
+                      isLoading={isLoadingAdminEdit}
+                      onClick={() => {
+                        setStatusMessage(null);
+                        onStartAdminEdit?.();
+                      }}
+                    />
+                  )}
+                  {showSelfProfileEdit && (
                     <EditProfileButton
                       onClick={() => {
                         setStatusMessage(null);
@@ -131,14 +166,24 @@ export function EmployeeDetailView({
           {/* PC・タブレット */}
           <div className="hidden gap-6 p-4 md:flex @4xl:gap-10 @5xl:px-1 @5xl:py-[19px] xl-short:@5xl:py-3">
             <Photo
-              src={employee.photoUrl}
+              src={photoSrc}
               name={name}
               className="h-[180px] w-[150px] text-xl @4xl:h-[280px] @4xl:w-[230px] @4xl:text-2xl xl-short:h-[220px] xl-short:w-[180px] xl-short:text-xl"
             />
             <dl className="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] content-start gap-y-3 text-base @4xl:-mt-1.5 @4xl:grid-cols-[193px_minmax(0,1fr)] @4xl:gap-y-5 @4xl:text-xl @4xl:leading-[1.2] xl-short:mt-0 xl-short:grid-cols-[140px_minmax(0,1fr)] xl-short:gap-y-2 xl-short:text-base">
               <dd className="col-span-2 flex flex-wrap items-center justify-between gap-2 text-xl @4xl:text-2xl xl-short:text-xl">
                 <span>{name}</span>
-                {isSelf && (
+                {showAdminEdit && (
+                  <AdminEditButton
+                    isLoading={isLoadingAdminEdit}
+                    onClick={() => {
+                      setStatusMessage(null);
+                      onStartAdminEdit?.();
+                    }}
+                    className="shrink-0"
+                  />
+                )}
+                {showSelfProfileEdit && (
                   <EditProfileButton
                     onClick={() => {
                       setStatusMessage(null);
@@ -225,7 +270,7 @@ export function EmployeeDetailView({
         </DetailSection>
       </div>
 
-      {isSelf && (
+      {showSelfProfileEdit && (
         <ProfileEditDialog
           open={isEditOpen}
           initialSelfPR={employee.selfPR ?? ""}
@@ -239,6 +284,29 @@ export function EmployeeDetailView({
         />
       )}
     </div>
+  );
+}
+
+function AdminEditButton({
+  onClick,
+  isLoading,
+  className,
+}: {
+  onClick: () => void;
+  isLoading: boolean;
+  className?: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="primary"
+      size="sm"
+      isLoading={isLoading}
+      onClick={onClick}
+      className={cn("font-bold", className)}
+    >
+      社員情報を編集
+    </Button>
   );
 }
 
