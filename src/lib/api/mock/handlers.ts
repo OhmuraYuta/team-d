@@ -647,3 +647,20 @@ export function mockUpdateEmployee(
   }
   return { success: true };
 }
+
+export function mockDeleteEmployee(id: string): void {
+  const index = mockEmployees.findIndex((e) => e.id === id);
+  if (index === -1) {
+    throw new ApiError(404, {
+      success: false,
+      error: "NOT_FOUND",
+      message: "指定された社員が見つかりません。",
+    });
+  }
+  mockEmployees.splice(index, 1);
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].senderId === id || messages[i].receiverId === id) {
+      messages.splice(i, 1);
+    }
+  }
+}

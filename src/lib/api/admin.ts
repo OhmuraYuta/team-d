@@ -14,6 +14,7 @@ import { apiFetch, withMock } from "./client";
 import {
   mockCreateEmployee,
   mockCreateMasterItem,
+  mockDeleteEmployee,
   mockDeleteMasterItem,
   mockGetAdminEmployee,
   mockGetAdminEmployees,
@@ -103,10 +104,12 @@ export async function updateEmployee(
 }
 
 /** DELETE /admin/employees/:id 社員削除。 */
-export async function deleteEmployee(id: string): Promise<{ success: boolean }> {
+export async function deleteEmployee(id: string): Promise<void> {
   return withMock(
-    () => ({ success: true }),
-    () => apiFetch<{ success: boolean }>(`/admin/employees/${id}`, { method: "DELETE" })
+    () => mockDeleteEmployee(id),
+    async () => {
+      await apiFetch<null>(`/admin/employees/${id}`, { method: "DELETE" });
+    }
   );
 }
 

@@ -565,6 +565,9 @@ export async function DELETE(
   if (!uuidPattern.test(id)) {
     return badRequest("社員IDは有効なUUIDで指定してください。");
   }
+  if (authResult.user.id.toLowerCase() === id.toLowerCase()) {
+    return badRequest("ログイン中の自身のアカウントは削除できません。");
+  }
 
   const client = await pool.connect();
   let deletedPhotoUrl: string | null = null;

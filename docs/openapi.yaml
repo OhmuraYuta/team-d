@@ -817,6 +817,7 @@ paths:
           description: 更新成功
     delete:
       summary: 社員情報の削除 (管理者機能)
+      description: 指定された社員および関連するありがとうメッセージ・中間テーブルを削除します。ログイン中の自身のアカウントは削除できません。
       tags:
         - Admin
       security:
@@ -832,6 +833,30 @@ paths:
       responses:
         '204':
           description: 削除成功
+        '400':
+          description: UUID形式不正、またはログイン中の自身のアカウントを削除しようとした場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 権限不足 (管理者以外)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 指定された社員が見つからない場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           
   /admin/users/{id}/unlock:
     post:
