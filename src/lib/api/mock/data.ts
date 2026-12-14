@@ -135,6 +135,11 @@ export interface MockEmployee {
   projects: MockEmployeeProject[];
 }
 
+/** モック用の仮の顔写真（public/images/mock/avatar-1〜6.svg。人のシルエットのイラスト） */
+function mockPhoto(n: number): string {
+  return `/images/mock/avatar-${n}.svg`;
+}
+
 export const mockEmployees: MockEmployee[] = [
   {
     id: mockId(),
@@ -150,7 +155,7 @@ export const mockEmployees: MockEmployee[] = [
     locationId: techCenter.id,
     positionId: mockPositions[1].id,
     seatId: mockSeats[0].id,
-    photoUrl: null,
+    photoUrl: mockPhoto(1),
     selfPR: "フルスタックでのシステム開発が得意です。",
     hobbyInfo: "キャンプ、サイクリング",
     skillIds: ["React", "TypeScript", "Node.js"].map((n) => idByName(mockSkills, n)),
@@ -185,7 +190,7 @@ export const mockEmployees: MockEmployee[] = [
     locationId: techCenter.id,
     positionId: mockPositions[3].id,
     seatId: mockSeats[1].id,
-    photoUrl: null,
+    photoUrl: mockPhoto(2),
     selfPR: "組み込みからWebまで幅広く対応します。",
     hobbyInfo: "登山、写真",
     skillIds: ["C++", "Python", "組み込み"].map((n) => idByName(mockSkills, n)),
@@ -213,7 +218,7 @@ export const mockEmployees: MockEmployee[] = [
     locationId: honsha.id,
     positionId: mockPositions[2].id,
     seatId: mockSeats[3].id,
-    photoUrl: null,
+    photoUrl: mockPhoto(3),
     selfPR: "顧客折衝と提案が得意です。",
     hobbyInfo: "ヨガ、料理",
     skillIds: ["提案営業", "折衝"].map((n) => idByName(mockSkills, n)),
@@ -241,7 +246,7 @@ export const mockEmployees: MockEmployee[] = [
     locationId: honsha.id,
     positionId: mockPositions[4].id,
     seatId: mockSeats[4].id,
-    photoUrl: null,
+    photoUrl: mockPhoto(4),
     selfPR: "製造ラインの改善に取り組んでいます。",
     hobbyInfo: "釣り",
     skillIds: ["生産管理", "品質管理"].map((n) => idByName(mockSkills, n)),
@@ -350,6 +355,16 @@ const dummyExperienceSets = [
 ];
 const dummyHobbies = ["ランニング", "旅行", "読書", "料理", "映画鑑賞", null];
 
+/**
+ * ダミー社員の写真。3人に1人は写真なし（グレー枠の確認用）、
+ * 1人だけ存在しないURL（読み込み失敗時にグレー枠へ戻る確認用。EMP013）。
+ */
+function dummyPhotoUrl(i: number): string | null {
+  if (i === 7) return "/images/mock/not-found.svg";
+  if (i % 3 === 2) return null;
+  return mockPhoto((i % 6) + 1);
+}
+
 for (let i = 0; i < DUMMY_COUNT; i++) {
   const lastName = dummyLastNames[i % dummyLastNames.length];
   const first = dummyFirstNames[i % dummyFirstNames.length];
@@ -368,7 +383,7 @@ for (let i = 0; i < DUMMY_COUNT; i++) {
     locationId: mockLocations[i % mockLocations.length].id,
     positionId: mockPositions[(i % 3) + 2].id, // 主任・エンジニア・一般
     seatId: null,
-    photoUrl: null,
+    photoUrl: dummyPhotoUrl(i),
     selfPR: null,
     hobbyInfo: dummyHobbies[i % dummyHobbies.length],
     skillIds: dummySkillSets[i % dummySkillSets.length].map((n) => idByName(mockSkills, n)),
