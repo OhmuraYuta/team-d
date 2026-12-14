@@ -22,7 +22,7 @@
 | ロール名 | ID | 権限範囲 |
 | :--- | :--- | :--- |
 | **一般社員** | `EMPLOYEE` | 自身のプロフィールの閲覧・一部編集（自己PR・趣味情報）、他社員の検索・詳細閲覧、フロアマップ表示、ありがとうメッセージの送信・閲覧、自身のパスワード変更 |
-| **管理者** | `ADMIN` | 一般社員の権限に加え、ユーザーの追加・削除、アカウントロック解除、ログイン試行回数の設定変更、全社員情報のCRUD（登録・更新・削除） |
+| **管理者** | `ADMIN` | 一般社員の権限に加え、ユーザーの追加・削除、アカウントロック解除、ログイン試行回数の設定変更、全ユーザーのパスワード変更、全社員情報のCRUD（登録・更新・削除） |
 
 ---
 
@@ -261,6 +261,35 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   }
   ```
 
+#### `PUT /auth/password`
+- **概要**: ログイン中のユーザー自身のパスワードを変更する。変更対象は常にJWTペイロードの `id`（ログインユーザー自身）に固定する。
+- **認証**: 必須（`token` Cookie または `Authorization: Bearer <JWT>`）。`EMPLOYEE` / `ADMIN` いずれのロールでも利用可能。
+- **Request Body**:
+  ```json
+  {
+    "currentPassword": "CurrentPassword123",
+    "newPassword": "NewPassword456"
+  }
+  ```
+  - `currentPassword`（必須、文字列）: 現在のパスワード
+  - `newPassword`（必須、文字列）: 新しいパスワード（8文字以上128文字以内、空白のみ不可）
+  - **バリデーション・更新仕様**:
+    - `currentPassword`、`newPassword` 以外の未知のフィールドが含まれる場合は `400 Bad Request` とする。
+    - `currentPassword` がDB上のパスワードハッシュと一致しない場合は `400 Bad Request`（`error: "INVALID_CURRENT_PASSWORD"`）を返却する（セッション切れの `401` と区別するため `400` を使用）。
+    - `newPassword` が `currentPassword` と同一の場合は `400 Bad Request` とする。
+    - パスワードは `bcrypt` でハッシュ化して `employees.password_hash` に保存し、`updated_at = CURRENT_TIMESTAMP` に更新する。
+- **Response (Success 200)**:
+  ```json
+  {
+    "success": true,
+    "message": "パスワードを変更しました。"
+  }
+  ```
+- **Response (Bad Request 400)**: JSON形式不正、許可外フィールドの指定、必須項目不足、現在のパスワード不一致（`INVALID_CURRENT_PASSWORD`）、新旧パスワード同一、または文字数制限違反（8〜128文字・空白のみ不可）の場合。
+- **Response (Unauthorized 401)**: 未認証・トークン不正/期限切れ、または該当社員がDB上に存在しない場合（削除済み等。`token` Cookie を削除する `Set-Cookie` を返却）。
+- **Response (Locked 403)**: トークン発行後にアカウントがロック（`is_locked = TRUE`）されていた場合（`error: "ACCOUNT_LOCKED"`、`token` Cookie を削除する `Set-Cookie` を返却）。
+- **Response (500)**: サーバー内部エラー（`error: "INTERNAL_SERVER_ERROR"`）。
+
 ---
 
 ### 4.2 社員検索・詳細
@@ -435,6 +464,33 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 #### `POST /admin/users/:id/unlock`
 - **概要**: 指定した社員のアカウントロックを解除する。失敗回数を0にリセット。
 
+#### `PUT /admin/users/:id/password`
+- **概要**: 管理者による指定社員（管理者自身を含む全ユーザー）のパスワード変更・再設定。
+- **認証・認可**: 必須（`ADMIN` ロールのみ。未認証は `401`、一般社員は `403 Forbidden`）。
+- **パスパラメータ**:
+  - `:id`: 対象社員ID（UUID。形式不正は `400`、該当社員なしは `404`）。
+- **Request Body**:
+  ```json
+  {
+    "newPassword": "NewPassword456"
+  }
+  ```
+  - `newPassword`（必須、文字列）: 新しいパスワード（8文字以上128文字以内、空白のみ不可）。管理者による強制変更・再設定のため現在のパスワードは不要。
+  - `newPassword` 以外の未知のフィールドが含まれる場合は `400 Bad Request` とする。
+  - パスワードは `bcrypt` でハッシュ化して `employees.password_hash` に保存し、`updated_at = CURRENT_TIMESTAMP` に更新する。アカウントロック状態・ログイン失敗回数は変更しない（ロック解除は `POST /admin/users/:id/unlock` の責務）。
+- **Response (Success 200)**:
+  ```json
+  {
+    "success": true,
+    "message": "パスワードを変更しました。"
+  }
+  ```
+- **Response (Bad Request 400)**: UUID形式不正、JSON形式不正、許可外フィールドの指定、必須項目不足、または文字数制限違反の場合。
+- **Response (Unauthorized 401)**: 未認証。
+- **Response (Forbidden 403)**: 権限不足（管理者以外）。
+- **Response (Not Found 404)**: 指定された社員が存在しない場合。
+- **Response (500)**: サーバー内部エラー（`error: "INTERNAL_SERVER_ERROR"`）。
+
 #### `PUT /admin/settings/max-failed-attempts`
 - **概要**: ログイン失敗許容回数の変更設定。
 
@@ -589,6 +645,9 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 - **要素**:
   - 社員の基本情報、顔写真、スキル/資格タグ、業務経験一覧、過去プロジェクト（参画期間付き）の表示、自己PR、趣味情報。
   - **プロフィール編集（自身の詳細画面のみ）**: ログイン中の社員自身の詳細画面を表示している場合、自己PRおよび趣味情報を編集・保存（`PATCH /employees/me/profile`）できるUIを提供。
+  - **パスワード変更**:
+    - 一般社員が自身の詳細画面を表示している場合、「パスワードを変更」ボタンからモーダルダイアログを開き、現在のパスワード・新しいパスワード・新しいパスワード（確認）を入力して自身のパスワードを変更（`PUT /auth/password`）できる。他社員の詳細画面では表示しない。
+    - 管理者が社員詳細画面（自身を含む全社員）を表示している場合、「パスワードを変更」ボタンからモーダルダイアログを開き、現在のパスワードの入力なしで新しいパスワード・新しいパスワード（確認）を設定して対象社員のパスワードを変更（`PUT /admin/users/:id/password`）できる。
   - **「ありがとうを伝える」送信フォーム**: この画面から直接その社員に対してメッセージを送信できるテキストエリアを設置。
   - **「座席を確認する」ボタン**: クリックすると、その社員の座席が強調されたフロアマップ画面へ遷移。
 
