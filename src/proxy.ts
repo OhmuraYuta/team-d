@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveActiveAccount } from "@/lib/auth";
 import {
   clearTokenCookie,
   refreshSlidingSessionIfNeeded,
@@ -73,9 +74,70 @@ export async function proxy(request: NextRequest) {
       return withCorsHeaders(response, corsHeaders);
     }
 
+    let account;
+    try {
+      account = await resolveActiveAccount(user);
+    } catch (error) {
+      console.error("Proxy account verification error:", error);
+      const response = NextResponse.json(
+        {
+          success: false,
+          error: "INTERNAL_SERVER_ERROR",
+          message: "サーバー内部エラーが発生しました。",
+        },
+        { status: 500 }
+      );
+      return withCorsHeaders(response, corsHeaders);
+    }
+
+    if (account.status === "not_found") {
+      const response = NextResponse.json(
+        {
+          success: false,
+          error: "UNAUTHORIZED",
+          message: "認証が必要です。ログインしてください。",
+        },
+        { status: 401 }
+      );
+      clearTokenCookie(response);
+      return withCorsHeaders(response, corsHeaders);
+    }
+
+    if (account.status === "locked") {
+      const response = NextResponse.json(
+        {
+          success: false,
+          error: "ACCOUNT_LOCKED",
+          message: "アカウントがロックされています。管理者に問い合わせてください。",
+        },
+        { status: 403 }
+      );
+      clearTokenCookie(response);
+      return withCorsHeaders(response, corsHeaders);
+    }
+
+    const activeUser = account.user;
+
+    // 管理者専用APIへの一般社員アクセスは proxy.ts で一元的に 403 を返却する（AI_SPECIFICATION.md 6.1）
+    const isAdminApiRequest = pathname === "/api/v1/admin" || pathname.startsWith("/api/v1/admin/");
+    if (isAdminApiRequest && activeUser.role !== "ADMIN") {
+      const response = NextResponse.json(
+        {
+          success: false,
+          error: "FORBIDDEN",
+          message: "管理者権限が必要です。",
+        },
+        { status: 403 }
+      );
+      if (cookieToken) {
+        await refreshSlidingSessionIfNeeded(response, activeUser);
+      }
+      return withCorsHeaders(response, corsHeaders);
+    }
+
     const response = NextResponse.next();
     if (cookieToken) {
-      await refreshSlidingSessionIfNeeded(response, user);
+      await refreshSlidingSessionIfNeeded(response, activeUser);
     }
     return withCorsHeaders(response, corsHeaders);
   }
@@ -104,16 +166,32 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  let account;
+  try {
+    account = await resolveActiveAccount(verifiedUser);
+  } catch (error) {
+    console.error("Proxy page account verification error:", error);
+    return new NextResponse("Internal Server Error", { status: 500 });
+  }
+
+  if (account.status !== "ok") {
+    const response = NextResponse.redirect(new URL("/login", request.url));
+    clearTokenCookie(response);
+    return response;
+  }
+
+  const activeUser = account.user;
+
   // 管理者専用画面への一般社員アクセスはトップ画面へリダイレクトする（AI_SPECIFICATION.md 6.1）
   const isAdminOnlyPage =
     pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/employees/new";
-  if (isAdminOnlyPage && verifiedUser.role !== "ADMIN") {
+  if (isAdminOnlyPage && activeUser.role !== "ADMIN") {
     const response = NextResponse.redirect(new URL("/", request.url));
-    return refreshSlidingSessionIfNeeded(response, verifiedUser);
+    return refreshSlidingSessionIfNeeded(response, activeUser);
   }
 
   const response = NextResponse.next();
-  return refreshSlidingSessionIfNeeded(response, verifiedUser);
+  return refreshSlidingSessionIfNeeded(response, activeUser);
 }
 
 export const config = {

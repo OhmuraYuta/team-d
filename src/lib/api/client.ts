@@ -64,7 +64,13 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   });
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 401) {
+    const isAccountLocked =
+      res.status === 403 &&
+      typeof body === "object" &&
+      body !== null &&
+      "error" in body &&
+      (body as { error?: unknown }).error === "ACCOUNT_LOCKED";
+    if (res.status === 401 || isAccountLocked) {
       unauthorizedListeners.forEach((fn) => fn());
     }
     throw new ApiError(res.status, body);

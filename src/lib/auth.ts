@@ -1,12 +1,63 @@
 import { NextRequest, NextResponse } from "next/server";
-import { TOKEN_COOKIE_NAME, verifyJwt } from "./jwt";
-import { ErrorResponse, JwtCustomPayload } from "./types/auth";
+import type { QueryResultRow } from "pg";
+import { query } from "./db";
+import { clearTokenCookie, TOKEN_COOKIE_NAME, VerifiedJwtPayload, verifyJwt } from "./jwt";
+import { ErrorResponse, JwtCustomPayload, Role } from "./types/auth";
+import { isUuidV7 } from "./uuid";
+
+interface ActiveEmployeeRow extends QueryResultRow {
+  id: string;
+  login_id: string;
+  role: Role;
+  is_locked: boolean;
+}
+
+export type ActiveAccountResult =
+  { status: "ok"; user: VerifiedJwtPayload } | { status: "not_found" } | { status: "locked" };
+
+/**
+ * 検証済み JWT のユーザーIDをもとに DB 上の最新の社員状態（存在・ロック・ロール）を照会します。
+ */
+export async function resolveActiveAccount(
+  jwtUser: VerifiedJwtPayload
+): Promise<ActiveAccountResult> {
+  if (!isUuidV7(jwtUser.id)) {
+    return { status: "not_found" };
+  }
+
+  const result = await query<ActiveEmployeeRow>(
+    `SELECT id, login_id, role, is_locked
+     FROM employees
+     WHERE id = $1`,
+    [jwtUser.id]
+  );
+
+  if (result.rows.length === 0) {
+    return { status: "not_found" };
+  }
+
+  const row = result.rows[0];
+  if (row.is_locked) {
+    return { status: "locked" };
+  }
+
+  return {
+    status: "ok",
+    user: {
+      id: row.id,
+      login_id: row.login_id,
+      role: row.role,
+      exp: jwtUser.exp,
+      iat: jwtUser.iat,
+    },
+  };
+}
 
 /**
  * リクエストからJWTトークンを取り出して検証し、ユーザー情報を返します。
  * Cookie (token) または Authorization: Bearer <token> の両方に対応します。
  */
-export async function getAuthUser(request: NextRequest): Promise<JwtCustomPayload | null> {
+export async function getAuthUser(request: NextRequest): Promise<VerifiedJwtPayload | null> {
   let token = request.cookies.get(TOKEN_COOKIE_NAME)?.value;
 
   if (!token) {
@@ -45,13 +96,14 @@ export type AuthResult =
   | { user: null; errorResponse: NextResponse<ErrorResponse> };
 
 /**
- * 管理者（ADMIN）権限を要求します。
- * 未認証の場合は 401、管理者権限がない場合は 403 の NextResponse を返します。
+ * 管理者（ADMIN）権限を要求します（proxy.ts に加えた多層防御）。
+ * 未認証・削除済みの場合は 401、ロック済みの場合は 403 ACCOUNT_LOCKED、
+ * 管理者権限がない場合は 403 FORBIDDEN の NextResponse を返します。
  */
 export async function requireAdmin(request: NextRequest): Promise<AuthResult> {
-  const user = await getAuthUser(request);
+  const jwtUser = await getAuthUser(request);
 
-  if (!user) {
+  if (!jwtUser) {
     return {
       user: null,
       errorResponse: NextResponse.json<ErrorResponse>(
@@ -65,7 +117,34 @@ export async function requireAdmin(request: NextRequest): Promise<AuthResult> {
     };
   }
 
-  if (user.role !== "ADMIN") {
+  const account = await resolveActiveAccount(jwtUser);
+  if (account.status === "not_found") {
+    const response = NextResponse.json<ErrorResponse>(
+      {
+        success: false,
+        error: "UNAUTHORIZED",
+        message: "認証が必要です。ログインしてください。",
+      },
+      { status: 401 }
+    );
+    clearTokenCookie(response);
+    return { user: null, errorResponse: response };
+  }
+
+  if (account.status === "locked") {
+    const response = NextResponse.json<ErrorResponse>(
+      {
+        success: false,
+        error: "ACCOUNT_LOCKED",
+        message: "アカウントがロックされています。管理者に問い合わせてください。",
+      },
+      { status: 403 }
+    );
+    clearTokenCookie(response);
+    return { user: null, errorResponse: response };
+  }
+
+  if (account.user.role !== "ADMIN") {
     return {
       user: null,
       errorResponse: NextResponse.json<ErrorResponse>(
@@ -79,5 +158,5 @@ export async function requireAdmin(request: NextRequest): Promise<AuthResult> {
     };
   }
 
-  return { user, errorResponse: null };
+  return { user: account.user, errorResponse: null };
 }
