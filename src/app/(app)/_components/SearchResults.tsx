@@ -16,6 +16,8 @@ interface SearchResultsProps {
   limit: number;
   onPageChange: (page: number) => void;
   onLimitChange: (limit: number) => void;
+  /** 外側の高さ指定（トップ画面で残りの高さを割り当てる） */
+  className?: string;
 }
 
 /**
@@ -23,6 +25,7 @@ interface SearchResultsProps {
  * PC: 社員ID / 氏名 / 部署 / 役職 / 拠点 / 主なスキル / 資格
  * スマホ: 社員ID / 氏名 / 部署 の3列に省略
  * 仕様書 6.2 によりローディング表示を必須とする。
+ * 高さが決まっている場合、件数・ページ送りの行は固定し、表だけを縦スクロールする（見出し行は上に残す）。
  */
 export function SearchResults({
   results,
@@ -32,6 +35,7 @@ export function SearchResults({
   limit,
   onPageChange,
   onLimitChange,
+  className,
 }: SearchResultsProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
@@ -41,9 +45,11 @@ export function SearchResults({
   const rows = results.length > limit ? results.slice((page - 1) * limit, page * limit) : results;
 
   return (
-    <section className="rounded-lg border border-input bg-card shadow-card">
+    <section
+      className={cn("flex flex-col rounded-lg border border-input bg-card shadow-card", className)}
+    >
       {/* 表示件数は右端に寄せる。スマホ: ページ送りは下部のみ。PC: 表示件数の右にページ送り */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4 lg:gap-x-[30px] lg:px-5">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4 lg:gap-x-[30px] lg:px-5">
         <div className="flex items-center gap-5">
           <h2 className="text-[15px]">検索結果</h2>
           <span className="text-xs text-black/50">{totalCount}件</span>
@@ -76,19 +82,19 @@ export function SearchResults({
       </div>
 
       {loading ? (
-        <div className="border-t border-input">
+        <div className="min-h-0 flex-1 border-t border-input">
           <LoadingOverlay label="検索中" />
         </div>
       ) : rows.length === 0 ? (
-        <p className="border-t border-input px-5 py-10 text-center text-sm text-muted-foreground">
+        <p className="flex-1 border-t border-input px-5 py-10 text-center text-sm text-muted-foreground">
           条件に一致する社員が見つかりませんでした。
         </p>
       ) : (
         <>
           {/* PC: フル列のテーブル */}
-          <div className="hidden overflow-x-auto lg:block">
+          <div className="hidden min-h-0 flex-1 overflow-auto lg:block">
             <table className="w-full border-collapse text-sm">
-              <thead>
+              <thead className={STICKY_HEAD}>
                 <tr className="border-y border-input bg-skill-bg text-left">
                   <Th className="w-[110px]">社員ID</Th>
                   <Th className="w-[180px]">
@@ -135,9 +141,9 @@ export function SearchResults({
           </div>
 
           {/* スマホ: 3列に省略 */}
-          <div className="overflow-x-auto lg:hidden">
+          <div className="min-h-0 flex-1 overflow-auto lg:hidden">
             <table className="w-full border-collapse text-sm">
-              <thead>
+              <thead className={STICKY_HEAD}>
                 <tr className="border-y border-input bg-skill-bg text-left">
                   <Th>社員ID</Th>
                   <Th>
@@ -169,7 +175,7 @@ export function SearchResults({
             </table>
           </div>
 
-          <div className="flex justify-center py-4">
+          <div className="flex shrink-0 justify-center py-4">
             <Pagination page={page} totalPages={totalPages} onChange={onPageChange} />
           </div>
         </>
@@ -177,6 +183,12 @@ export function SearchResults({
     </section>
   );
 }
+
+/**
+ * 表の見出し行をスクロールしても上に残す。border-collapse の表では固定した見出しの罫線が
+ * 一緒に動かないため、下線は影で描く。
+ */
+const STICKY_HEAD = "sticky top-0 z-10 shadow-[0_1px_0_var(--color-input)]";
 
 function Th({ children, className }: { children: React.ReactNode; className?: string }) {
   return <th className={cn("px-3 py-2.5 text-sm font-normal", className)}>{children}</th>;

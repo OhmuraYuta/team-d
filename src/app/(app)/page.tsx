@@ -90,8 +90,10 @@ function TopPageContent() {
     navigate({ ...search, params, page: 1 });
 
   return (
-    // 最大幅はページごとに決める（シェル側では制限しない）
-    <div className="mx-auto flex w-full max-w-[1260px] flex-col gap-2.5">
+    // 最大幅はページごとに決める（シェル側では制限しない）。
+    // 高さは画面に合わせ（ヘッダー51px + 上下余白 スマホ40px / PC48px を除く）、検索結果だけを中でスクロールさせる。
+    // 検索結果は最低300px確保し、足りない画面（検索条件を開いたスマホ等）はページ全体のスクロールに戻る。
+    <div className="mx-auto flex min-h-[calc(100dvh-91px)] w-full max-w-[1260px] flex-col gap-2.5 lg:min-h-[calc(100dvh-99px)]">
       {statusMessage && (
         <div
           role="status"
@@ -118,6 +120,8 @@ function TopPageContent() {
         limit={search.limit}
         onPageChange={(page) => navigate({ ...search, page })}
         onLimitChange={(limit) => navigate({ ...search, limit, page: 1 })}
+        // basis-0: 中身の行数で伸びず、残りの高さだけを使う（flex-1 の 0% だと高さ未確定時に中身の高さになる）
+        className="min-h-[300px] grow basis-0"
       />
     </div>
   );
