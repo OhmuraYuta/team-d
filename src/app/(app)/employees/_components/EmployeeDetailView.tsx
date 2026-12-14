@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import type { EmployeeDetail, EmployeeProject } from "@/lib/types";
-import { Button } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { DetailSection } from "./DetailSection";
@@ -30,6 +30,19 @@ function formatPeriod({ startDate, endDate }: EmployeeProject): string {
   return `～${formatYearMonth(endDate!)}`;
 }
 
+function formatLockedAt(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("ja-JP", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
 /**
  * 社員情報詳細の本体（Figma「06-01 社員情報詳細」右側 / スマホ版）。
  * 置かれる幅で配置が変わるため、ビューポートではなくコンテナクエリ（@container）で
@@ -43,6 +56,7 @@ export function EmployeeDetailView({
   onProfileUpdated,
   onStartAdminEdit,
   onRequestAdminDelete,
+  onRequestAdminUnlock,
   isLoadingAdminEdit = false,
   externalStatusMessage = null,
   externalErrorMessage = null,
@@ -52,6 +66,7 @@ export function EmployeeDetailView({
   onProfileUpdated?: (updated: { selfPR: string; hobbyInfo: string }) => void;
   onStartAdminEdit?: () => void;
   onRequestAdminDelete?: () => void;
+  onRequestAdminUnlock?: () => void;
   isLoadingAdminEdit?: boolean;
   externalStatusMessage?: string | null;
   externalErrorMessage?: string | null;
@@ -73,6 +88,8 @@ export function EmployeeDetailView({
   const activeStatusMessage = statusMessage ?? externalStatusMessage;
   const showAdminEdit = isAdmin && Boolean(onStartAdminEdit);
   const showAdminDelete = isAdmin && !isSelf && Boolean(onRequestAdminDelete);
+  const showAdminUnlock = isAdmin && employee.isLocked === true && Boolean(onRequestAdminUnlock);
+  const formattedLockedAt = formatLockedAt(employee.lockedAt);
   const showSelfProfileEdit = !showAdminEdit && isSelf;
   const showPasswordChange = isAdmin || isSelf;
   const passwordChangeMode: "self" | "admin" = isAdmin ? "admin" : "self";
@@ -129,6 +146,39 @@ export function EmployeeDetailView({
           {externalErrorMessage}
         </p>
       )}
+      {showAdminUnlock && (
+        <div
+          role="region"
+          aria-label="アカウントロック状態"
+          className="mb-2.5 flex shrink-0 flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:mb-4 xl-short:mb-2"
+        >
+          <div className="min-w-0 text-sm text-destructive">
+            <p className="font-semibold">このアカウントはロックされています。</p>
+            <p className="mt-0.5 text-xs text-destructive/90">
+              {typeof employee.failedAttempts === "number" && (
+                <span>ログイン失敗回数: {employee.failedAttempts}回</span>
+              )}
+              {typeof employee.failedAttempts === "number" && formattedLockedAt && (
+                <span aria-hidden="true"> / </span>
+              )}
+              {formattedLockedAt && <span>ロック日時: {formattedLockedAt}</span>}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            disabled={isLoadingAdminEdit}
+            onClick={() => {
+              setStatusMessage(null);
+              onRequestAdminUnlock?.();
+            }}
+            className="shrink-0 font-bold"
+          >
+            ロック解除
+          </Button>
+        </div>
+      )}
       {/* プロフィール + ありがとうメッセージ。広い幅では1枚のカードにまとめる */}
       <div className="grid shrink-0 gap-2.5 md:gap-[22px] @3xl:grid-cols-[minmax(0,1fr)_280px] @3xl:gap-5 @5xl:rounded-lg @5xl:border @5xl:border-input @5xl:bg-card @5xl:p-2.5 @5xl:shadow-card">
         <div className="rounded-lg border border-input bg-card md:shadow-card @5xl:rounded-none @5xl:border-0 @5xl:shadow-none">
@@ -138,7 +188,10 @@ export function EmployeeDetailView({
               <Photo src={photoSrc} name={name} className="size-20" />
               <div className="min-w-0 flex-1 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-2xl">{name}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-2xl">{name}</p>
+                    {showAdminUnlock && <Badge variant="destructive">ロック中</Badge>}
+                  </div>
                   {(showAdminEdit ||
                     showAdminDelete ||
                     showSelfProfileEdit ||
@@ -204,7 +257,10 @@ export function EmployeeDetailView({
             />
             <dl className="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] content-start gap-y-3 text-base @4xl:-mt-1.5 @4xl:grid-cols-[193px_minmax(0,1fr)] @4xl:gap-y-5 @4xl:text-xl @4xl:leading-[1.2] xl-short:mt-0 xl-short:grid-cols-[140px_minmax(0,1fr)] xl-short:gap-y-2 xl-short:text-base">
               <dd className="col-span-2 flex flex-wrap items-center justify-between gap-2 text-xl @4xl:text-2xl xl-short:text-xl">
-                <span>{name}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>{name}</span>
+                  {showAdminUnlock && <Badge variant="destructive">ロック中</Badge>}
+                </span>
                 {(showAdminEdit ||
                   showAdminDelete ||
                   showSelfProfileEdit ||

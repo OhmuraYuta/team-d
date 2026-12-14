@@ -4,13 +4,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ApiError, deleteEmployee, getAdminEmployee, getEmployee } from "@/lib/api";
+import { ApiError, deleteEmployee, getAdminEmployee, getEmployee, unlockUser } from "@/lib/api";
 import type { AdminEmployeeDetail, EmployeeDetail } from "@/lib/types";
 import { LoadingOverlay } from "@/components/ui";
 import { lastHomeHref, rememberHomeStatusMessage } from "@/components/employee-search";
 import { DeleteEmployeeDialog } from "../_components/DeleteEmployeeDialog";
 import { EmployeeDetailView } from "../_components/EmployeeDetailView";
 import { EmployeeFormView } from "../_components/EmployeeFormView";
+import { UnlockUserDialog } from "../_components/UnlockUserDialog";
 
 type State =
   | { status: "loading" }
@@ -35,6 +36,9 @@ export default function EmployeeDetailPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isUnlockDialogOpen, setIsUnlockDialogOpen] = useState(false);
+  const [isUnlocking, setIsUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
 
   // 戻り先はトップ画面の検索条件つきURL。sessionStorage を読むためハイドレーション後に反映する
   const [backHref, setBackHref] = useState("/");
@@ -58,6 +62,8 @@ export default function EmployeeDetailPage() {
     setEditLoadError(null);
     setIsDeleteDialogOpen(false);
     setDeleteError(null);
+    setIsUnlockDialogOpen(false);
+    setUnlockError(null);
     fetchEmployee(id)
       .then((employee) => {
         if (!active) return;
@@ -115,6 +121,8 @@ export default function EmployeeDetailPage() {
     if (isDeleting) return;
     setIsDeleteDialogOpen(false);
     setDeleteError(null);
+    setIsUnlockDialogOpen(false);
+    setUnlockError(null);
   };
 
   const handleConfirmDelete = async () => {
@@ -142,6 +150,57 @@ export default function EmployeeDetailPage() {
       }
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  const handleRequestAdminUnlock = () => {
+    setStatusMessage(null);
+    setEditLoadError(null);
+    setUnlockError(null);
+    setIsUnlockDialogOpen(true);
+  };
+
+  const handleCloseUnlockDialog = () => {
+    if (isUnlocking) return;
+    setIsUnlockDialogOpen(false);
+    setUnlockError(null);
+  };
+
+  const handleConfirmUnlock = async () => {
+    if (isUnlocking || state.status !== "ok") return;
+    setIsUnlocking(true);
+    setUnlockError(null);
+    try {
+      const res = await unlockUser(state.employee.id);
+      setState((prev) =>
+        prev.status === "ok"
+          ? {
+              ...prev,
+              employee: {
+                ...prev.employee,
+                isLocked: false,
+                failedAttempts: 0,
+                lockedAt: null,
+              },
+            }
+          : prev
+      );
+      setIsUnlockDialogOpen(false);
+      setStatusMessage(res.message || "アカウントロックを解除しました。");
+    } catch (err: unknown) {
+      if (
+        err instanceof ApiError &&
+        err.body &&
+        typeof err.body === "object" &&
+        "message" in err.body &&
+        typeof (err.body as { message?: unknown }).message === "string"
+      ) {
+        setUnlockError((err.body as { message: string }).message);
+      } else {
+        setUnlockError("アカウントロックの解除に失敗しました。時間をおいて再度お試しください。");
+      }
+    } finally {
+      setIsUnlocking(false);
     }
   };
 
@@ -183,6 +242,7 @@ export default function EmployeeDetailPage() {
             employee={state.employee}
             onStartAdminEdit={handleStartAdminEdit}
             onRequestAdminDelete={handleRequestAdminDelete}
+            onRequestAdminUnlock={handleRequestAdminUnlock}
             isLoadingAdminEdit={editState.status === "loading"}
             externalStatusMessage={statusMessage}
             externalErrorMessage={editLoadError}
@@ -203,6 +263,15 @@ export default function EmployeeDetailPage() {
             error={deleteError}
             onClose={handleCloseDeleteDialog}
             onConfirm={handleConfirmDelete}
+          />
+          <UnlockUserDialog
+            open={isUnlockDialogOpen}
+            employeeName={`${state.employee.lastName} ${state.employee.firstName}`}
+            employeeCode={state.employee.employeeId}
+            unlocking={isUnlocking}
+            error={unlockError}
+            onClose={handleCloseUnlockDialog}
+            onConfirm={handleConfirmUnlock}
           />
         </>
       )}
