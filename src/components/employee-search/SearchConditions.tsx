@@ -6,7 +6,7 @@ import { Button } from "@/components/ui";
 import {
   SearchField as Field,
   SearchMultiSelect as MultiSelect,
-  SearchSelect as Select,
+  SearchSingleSelect as SingleSelect,
   SearchTextInput as TextInput,
 } from "./form-fields";
 import { EMPTY_SEARCH_FORM, toSearchParams, type SearchFormState } from "./search-form";
@@ -138,30 +138,27 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
                   placeholder="例) E00000"
                 />
               </Field>
-              <Field label="部署" className={W.m}>
-                <Select
-                  value={form.departmentId}
-                  onEnter={handleSearch}
-                  onChange={(v) => update("departmentId", v)}
-                  options={departments}
-                />
-              </Field>
-              <Field label="拠点" className={W.m}>
-                <Select
-                  value={form.locationId}
-                  onEnter={handleSearch}
-                  onChange={(v) => update("locationId", v)}
-                  options={locations}
-                />
-              </Field>
-              <Field label="役職" className={W.m}>
-                <Select
-                  value={form.positionId}
-                  onEnter={handleSearch}
-                  onChange={(v) => update("positionId", v)}
-                  options={positions}
-                />
-              </Field>
+              <SingleSelect
+                label="部署"
+                value={form.departmentId}
+                onChange={(v) => update("departmentId", v)}
+                options={departments}
+                className={W.m}
+              />
+              <SingleSelect
+                label="拠点"
+                value={form.locationId}
+                onChange={(v) => update("locationId", v)}
+                options={locations}
+                className={W.m}
+              />
+              <SingleSelect
+                label="役職"
+                value={form.positionId}
+                onChange={(v) => update("positionId", v)}
+                options={positions}
+                className={W.m}
+              />
               <Field label="社内メール" className={cn(SINGLE_IN_PAIRED, W.l)}>
                 <TextInput
                   value={form.email}
