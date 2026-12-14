@@ -16,7 +16,11 @@ import {
   saveTempEmployeePhoto,
   validateEmployeePhoto,
 } from "@/lib/api/employee-photo";
+import { validatePassword } from "@/lib/password";
 import { isUuidV7 } from "@/lib/uuid";
+
+const MAX_SELF_PR_LENGTH = 1000;
+const MAX_HOBBY_INFO_LENGTH = 500;
 
 function badRequest(message: string) {
   return NextResponse.json<ErrorResponse>(
@@ -144,15 +148,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!password || typeof password !== "string" || password.trim() === "") {
-    return NextResponse.json<ErrorResponse>(
-      {
-        success: false,
-        error: "BAD_REQUEST",
-        message: "パスワードは必須です。",
-      },
-      { status: 400 }
-    );
+  const passwordError = validatePassword(password, "パスワード");
+  if (passwordError) {
+    return badRequest(passwordError);
   }
 
   if (!lastName || typeof lastName !== "string" || lastName.trim() === "") {
@@ -255,6 +253,30 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  let normalizedSelfPR: string | null = null;
+  if (selfPR !== null && selfPR !== undefined) {
+    if (typeof selfPR !== "string") {
+      return badRequest("selfPRは文字列またはnullで指定してください。");
+    }
+    const trimmed = selfPR.trim();
+    if (trimmed.length > MAX_SELF_PR_LENGTH) {
+      return badRequest(`自己PRは${MAX_SELF_PR_LENGTH}文字以内で入力してください。`);
+    }
+    normalizedSelfPR = trimmed === "" ? null : trimmed;
+  }
+
+  let normalizedHobbyInfo: string | null = null;
+  if (hobbyInfo !== null && hobbyInfo !== undefined) {
+    if (typeof hobbyInfo !== "string") {
+      return badRequest("hobbyInfoは文字列またはnullで指定してください。");
+    }
+    const trimmed = hobbyInfo.trim();
+    if (trimmed.length > MAX_HOBBY_INFO_LENGTH) {
+      return badRequest(`趣味情報は${MAX_HOBBY_INFO_LENGTH}文字以内で入力してください。`);
+    }
+    normalizedHobbyInfo = trimmed === "" ? null : trimmed;
+  }
+
   const projectValidation = validateProjects(projects);
   if (projectValidation.error) {
     return badRequest(projectValidation.error);
@@ -343,8 +365,8 @@ export async function POST(request: NextRequest) {
           normalizedMasterIds.positionId,
           normalizedMasterIds.seatId,
           finalPhotoUrl || photoUrl || null,
-          selfPR || null,
-          hobbyInfo || null,
+          normalizedSelfPR,
+          normalizedHobbyInfo,
         ]
       );
 

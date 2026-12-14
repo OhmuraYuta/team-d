@@ -288,6 +288,32 @@ describe("社員新規登録画面 (/employees/new)", () => {
     expect(postCalls).toHaveLength(0);
   });
 
+  it("初期パスワードが8文字未満・128文字超の場合はエラーを表示し、APIを呼び出さない", async () => {
+    const user = userEvent.setup();
+    renderWithUser(ADMIN_USER, <EmployeeCreatePage />);
+
+    await screen.findByRole("button", { name: "登録する" });
+    await user.type(screen.getByLabelText(/^姓/), "佐藤");
+    await user.type(screen.getByLabelText(/^名/), "花子");
+    await user.type(screen.getByLabelText(/^社員ID/), "EMP101");
+    await user.type(screen.getByLabelText(/^社内メール/), "hanako101@example.com");
+
+    const passwordInput = screen.getByLabelText(/^初期パスワード/);
+    await user.type(passwordInput, "short77");
+    await user.click(screen.getByRole("button", { name: "登録する" }));
+    expect(screen.getByText("初期パスワードは8文字以上で入力してください。")).toBeTruthy();
+
+    await user.clear(passwordInput);
+    await user.type(passwordInput, "a".repeat(129));
+    await user.click(screen.getByRole("button", { name: "登録する" }));
+    expect(screen.getByText("初期パスワードは128文字以内で入力してください。")).toBeTruthy();
+
+    const postCalls = fetchMock.mock.calls.filter(
+      ([url, init]) => String(url).endsWith("/api/v1/admin/employees") && init?.method === "POST"
+    );
+    expect(postCalls).toHaveLength(0);
+  });
+
   it("API が 409 重複エラーを返した場合、そのエラーメッセージを表示し遷移しない", async () => {
     mockMasterResponses(
       () =>

@@ -7,6 +7,7 @@ import { ApiError, createEmployee, getSeats, updateEmployee } from "@/lib/api";
 import type { AdminEmployeeDetail, FloorMapSeat, MasterItem, Role } from "@/lib/types";
 import { Button } from "@/components/ui";
 import { SearchMultiSelect, useSearchMasters } from "@/components/employee-search";
+import { PASSWORD_MIN_LENGTH, validatePassword } from "@/lib/password";
 import { cn } from "@/lib/utils";
 import { DetailSection } from "./DetailSection";
 
@@ -208,7 +209,7 @@ export function EmployeeFormView(props: EmployeeFormViewProps) {
         : !EMAIL_PATTERN.test(email.trim())
           ? "有効なメールアドレス形式で入力してください。"
           : null,
-    password: !isEdit && password.trim() === "" ? "初期パスワードを入力してください。" : null,
+    password: !isEdit ? validatePassword(password, "初期パスワード") : null,
   };
 
   const hobbyTooLong = hobbyInfo.trim().length > MAX_HOBBY_LENGTH;
@@ -735,7 +736,7 @@ export function EmployeeFormView(props: EmployeeFormViewProps) {
                   onChange={(e) => setPassword(e.target.value)}
                   onBlur={() => markTouched("password")}
                   disabled={submitting}
-                  placeholder="初期パスワードを入力"
+                  placeholder={`${PASSWORD_MIN_LENGTH}文字以上で入力`}
                   aria-invalid={Boolean(showFieldError("password"))}
                   aria-describedby={showFieldError("password") ? `${ids.password}-err` : undefined}
                   className={cn(

@@ -200,6 +200,11 @@ describe("[4.4] POST /admin/employees（新規登録）", () => {
   it.each([
     ["loginId なし", { ...newEmployee, loginId: undefined }],
     ["password なし", { ...newEmployee, password: undefined }],
+    ["password が7文字", { ...newEmployee, password: "short77" }],
+    ["password が129文字", { ...newEmployee, password: "a".repeat(129) }],
+    ["password が空白のみ", { ...newEmployee, password: "        " }],
+    ["selfPR が1001文字", { ...newEmployee, selfPR: "あ".repeat(1001) }],
+    ["hobbyInfo が501文字", { ...newEmployee, hobbyInfo: "い".repeat(501) }],
     ["lastName なし", { ...newEmployee, lastName: undefined }],
     ["firstName なし", { ...newEmployee, firstName: undefined }],
     ["email なし", { ...newEmployee, email: undefined }],
@@ -302,6 +307,11 @@ describe("[4.4] PUT /admin/employees/:id（更新）", () => {
     for (const field of ["departmentId", "locationId", "positionId", "seatId"] as const) {
       expect((await update(employeeId, { [field]: UUID_V4 })).status).toBe(400);
     }
+  });
+
+  it("selfPR が1000文字超・hobbyInfo が500文字超の場合は 400 を返す", async () => {
+    expect((await update(employeeId, { selfPR: "あ".repeat(1001) })).status).toBe(400);
+    expect((await update(employeeId, { hobbyInfo: "い".repeat(501) })).status).toBe(400);
   });
 });
 
@@ -445,6 +455,29 @@ describe("[4.4] POST /admin/users/:id/unlock（ロック解除）", () => {
       failedAttempts: 0,
       lockedAt: null,
     });
+  });
+
+  it("GET /employees/:id はトークン発行後に ADMIN から EMPLOYEE へ降格された場合、ロック状態を返さない", async () => {
+    await pool.query(
+      `UPDATE employees SET is_locked = TRUE, failed_attempts = 5, locked_at = TIMESTAMP '2026-06-29 09:00:00' WHERE id = $1`,
+      [employeeId]
+    );
+    await pool.query(`UPDATE employees SET role = 'EMPLOYEE' WHERE login_id = 'ADM001'`);
+
+    const body = await (await detail(employeeId, adminCookie)).json();
+    expect(body).not.toHaveProperty("isLocked");
+    expect(body).not.toHaveProperty("failedAttempts");
+    expect(body).not.toHaveProperty("lockedAt");
+  });
+
+  it("GET /employees/:id の lockedAt は DB 上の UTC 時刻とずれない ISO 8601 文字列で返却される", async () => {
+    await pool.query(
+      `UPDATE employees SET is_locked = TRUE, failed_attempts = 5, locked_at = TIMESTAMP '2026-06-29 09:00:00' WHERE id = $1`,
+      [employeeId]
+    );
+
+    const body = await (await detail(employeeId, adminCookie)).json();
+    expect(body.lockedAt).toBe("2026-06-29T09:00:00.000Z");
   });
 
   it("不正なIDやUUIDv4は 400 を返す", async () => {

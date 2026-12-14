@@ -46,6 +46,8 @@ type EmployeeColumn =
   | "hobby_info";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_SELF_PR_LENGTH = 1000;
+const MAX_HOBBY_INFO_LENGTH = 500;
 const allowedFields = new Set([
   "lastName",
   "firstName",
@@ -300,11 +302,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   const nullableTextFields = [
-    ["photoUrl", "photo_url"],
-    ["selfPR", "self_pr"],
-    ["hobbyInfo", "hobby_info"],
+    ["photoUrl", "photo_url", null, null],
+    ["selfPR", "self_pr", "自己PR", MAX_SELF_PR_LENGTH],
+    ["hobbyInfo", "hobby_info", "趣味情報", MAX_HOBBY_INFO_LENGTH],
   ] as const;
-  for (const [field, column] of nullableTextFields) {
+  for (const [field, column, label, maxLength] of nullableTextFields) {
     if (!has(field)) continue;
     // photoファイル併用時はphotoUrl側を積まない（二重SET防止。上で400済みのため到達しないが防御）。
     if (field === "photoUrl" && photo) continue;
@@ -312,7 +314,15 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (value !== null && typeof value !== "string") {
       return badRequest(`${field}は文字列またはnullで指定してください。`);
     }
-    updates.push({ column, value: typeof value === "string" ? value.trim() || null : null });
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (maxLength !== null && trimmed.length > maxLength) {
+        return badRequest(`${label}は${maxLength}文字以内で入力してください。`);
+      }
+      updates.push({ column, value: trimmed || null });
+    } else {
+      updates.push({ column, value: null });
+    }
   }
 
   for (const field of ["skills", "credentials", "experiences"] as const) {
