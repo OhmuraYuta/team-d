@@ -22,8 +22,7 @@ interface SearchResultsProps {
 
 /**
  * 検索結果テーブル（Figmaデザイン準拠）。
- * PC: 社員ID / 氏名 / 部署 / 役職 / 拠点 / 主なスキル / 資格
- * スマホ: 社員ID / 氏名 / 部署 の3列に省略
+ * 社員ID / 氏名 / 部署 / 役職 / 拠点 / 主なスキル / 資格（全画面幅で同じ列。狭い画面は横スクロール）
  * 仕様書 6.2 によりローディング表示を必須とする。
  * 高さが決まっている場合、件数・ページ送りの行は固定し、表だけを縦スクロールする（見出し行は上に残す）。
  */
@@ -91,9 +90,9 @@ export function SearchResults({
         </p>
       ) : (
         <>
-          {/* PC: フル列のテーブル */}
-          <div className="hidden min-h-0 flex-1 overflow-auto lg:block">
-            <table className="w-full border-collapse text-sm">
+          {/* 全画面幅で同じ7列の表。幅が足りないとき（スマホ・タブレット）は横にスクロールする */}
+          <div className="min-h-0 flex-1 overflow-auto">
+            <table className="w-full min-w-[960px] border-collapse text-sm">
               <thead className={STICKY_HEAD}>
                 <tr className="border-y border-input bg-skill-bg text-left">
                   <Th className="w-[110px]">社員ID</Th>
@@ -111,14 +110,14 @@ export function SearchResults({
               <tbody>
                 {rows.map((e) => (
                   <tr key={e.id} className="h-[60px] border-b border-input">
-                    <Td>{e.employeeId}</Td>
+                    <Td className="max-lg:text-xs">{e.employeeId}</Td>
                     <Td>
                       <Link
                         href={`/employees/${e.id}`}
                         className="flex items-center gap-2.5 hover:underline"
                       >
                         <Thumbnail src={e.photoUrl} />
-                        <span>
+                        <span className="max-lg:text-xs">
                           {e.lastName}　{e.firstName}
                         </span>
                       </Link>
@@ -134,41 +133,6 @@ export function SearchResults({
                         ? "-"
                         : (e.credentials ?? []).map((c) => <div key={c}>{c}</div>)}
                     </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* スマホ: 3列に省略 */}
-          <div className="min-h-0 flex-1 overflow-auto lg:hidden">
-            <table className="w-full border-collapse text-sm">
-              <thead className={STICKY_HEAD}>
-                <tr className="border-y border-input bg-skill-bg text-left">
-                  <Th>社員ID</Th>
-                  <Th>
-                    {/* 写真(30px)+間隔(8px)の分ずらし、名前の書き出しにそろえる */}
-                    <span className="pl-[38px]">氏名</span>
-                  </Th>
-                  <Th>部署</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((e) => (
-                  <tr key={e.id} className="border-b border-input">
-                    <Td className="text-xs">{e.employeeId}</Td>
-                    <Td>
-                      <Link
-                        href={`/employees/${e.id}`}
-                        className="flex items-center gap-2 hover:underline"
-                      >
-                        <Thumbnail src={e.photoUrl} />
-                        <span className="text-xs">
-                          {e.lastName}　{e.firstName}
-                        </span>
-                      </Link>
-                    </Td>
-                    <Td className="text-[10px] whitespace-pre-line">{e.department ?? "-"}</Td>
                   </tr>
                 ))}
               </tbody>
