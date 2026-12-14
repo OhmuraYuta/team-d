@@ -4,8 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { pool, query } from "@/lib/db";
 import { getMasterConfig, MASTER_NAME_MAX_LENGTH } from "@/lib/masters";
 import type { ErrorResponse } from "@/lib/types/auth";
-
-const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { isUuidV7 } from "@/lib/uuid";
 
 interface MasterRow extends QueryResultRow {
   id: string;
@@ -52,7 +51,7 @@ export async function PUT(
     return notFound("指定されたマスタ種別は存在しません。");
   }
 
-  if (!uuidV7Pattern.test(id)) {
+  if (!isUuidV7(id)) {
     return badRequest("IDには有効なUUIDv7を指定してください。");
   }
 
@@ -132,7 +131,7 @@ export async function DELETE(
     return notFound("指定されたマスタ種別は存在しません。");
   }
 
-  if (!uuidV7Pattern.test(id)) {
+  if (!isUuidV7(id)) {
     return badRequest("IDには有効なUUIDv7を指定してください。");
   }
 

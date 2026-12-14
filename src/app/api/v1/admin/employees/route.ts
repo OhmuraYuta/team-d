@@ -16,8 +16,7 @@ import {
   saveTempEmployeePhoto,
   validateEmployeePhoto,
 } from "@/lib/api/employee-photo";
-
-const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { isUuidV7 } from "@/lib/uuid";
 
 function badRequest(message: string) {
   return NextResponse.json<ErrorResponse>(
@@ -49,7 +48,7 @@ function validateProjects(projects: unknown): {
     if (!isRecord(item)) {
       return { error: "projectsの形式が不正です。", normalized: [] };
     }
-    if (typeof item.projectId !== "string" || !uuidV7Pattern.test(item.projectId)) {
+    if (!isUuidV7(item.projectId)) {
       return {
         error: "projectsのprojectIdには有効なUUIDv7を指定してください。",
         normalized: [],
@@ -64,7 +63,8 @@ function validateProjects(projects: unknown): {
     }
     seen.add(key);
 
-    const startDate = item.startDate === undefined || item.startDate === null ? null : item.startDate;
+    const startDate =
+      item.startDate === undefined || item.startDate === null ? null : item.startDate;
     const endDate = item.endDate === undefined || item.endDate === null ? null : item.endDate;
     if (
       (startDate !== null && (typeof startDate !== "string" || !isValidDate(startDate))) ||
@@ -105,7 +105,8 @@ export async function POST(request: NextRequest) {
       {
         success: false,
         error: "BAD_REQUEST",
-        message: error instanceof EmployeeFormError ? error.message : "リクエストボディが不正です。",
+        message:
+          error instanceof EmployeeFormError ? error.message : "リクエストボディが不正です。",
       },
       { status: 400 }
     );
@@ -219,15 +220,37 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const normalizedMasterIds: Record<
+    "departmentId" | "locationId" | "positionId" | "seatId",
+    string | null
+  > = {
+    departmentId: null,
+    locationId: null,
+    positionId: null,
+    seatId: null,
+  };
+  for (const [field, rawValue, label] of [
+    ["departmentId", departmentId, "部署ID"],
+    ["locationId", locationId, "拠点ID"],
+    ["positionId", positionId, "役職ID"],
+    ["seatId", seatId, "座席ID"],
+  ] as const) {
+    if (rawValue === null || rawValue === undefined || rawValue === "") {
+      normalizedMasterIds[field] = null;
+      continue;
+    }
+    if (!isUuidV7(rawValue)) {
+      return badRequest(`${label}は有効なUUIDv7またはnullで指定してください。`);
+    }
+    normalizedMasterIds[field] = rawValue;
+  }
+
   for (const [field, values] of [
     ["skills", skills],
     ["credentials", credentials],
     ["experiences", experiences],
   ] as const) {
-    if (
-      !Array.isArray(values) ||
-      values.some((value) => typeof value !== "string" || !uuidV7Pattern.test(value))
-    ) {
+    if (!Array.isArray(values) || values.some((value) => !isUuidV7(value))) {
       return badRequest(`${field}はUUIDv7文字列の配列で指定してください。`);
     }
   }
@@ -267,8 +290,10 @@ export async function POST(request: NextRequest) {
     }
 
     // 座席の重複チェック
-    if (seatId) {
-      const seatCheck = await query(`SELECT id FROM employees WHERE seat_id = $1`, [seatId]);
+    if (normalizedMasterIds.seatId) {
+      const seatCheck = await query(`SELECT id FROM employees WHERE seat_id = $1`, [
+        normalizedMasterIds.seatId,
+      ]);
       if (seatCheck.rows.length > 0) {
         return NextResponse.json<ErrorResponse>(
           {
@@ -313,10 +338,10 @@ export async function POST(request: NextRequest) {
           firstName.trim(),
           email.trim(),
           role,
-          departmentId || null,
-          locationId || null,
-          positionId || null,
-          seatId || null,
+          normalizedMasterIds.departmentId,
+          normalizedMasterIds.locationId,
+          normalizedMasterIds.positionId,
+          normalizedMasterIds.seatId,
           finalPhotoUrl || photoUrl || null,
           selfPR || null,
           hobbyInfo || null,

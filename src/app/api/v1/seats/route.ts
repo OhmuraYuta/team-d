@@ -3,6 +3,7 @@ import type { QueryResultRow } from "pg";
 import { getAuthUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import type { ErrorResponse } from "@/lib/types/auth";
+import { isUuidV7 } from "@/lib/uuid";
 
 interface FloorMapEmployee {
   id: string;
@@ -21,8 +22,6 @@ interface FloorMapSeatRow extends QueryResultRow {
   employee: FloorMapEmployee | null;
 }
 
-const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 export async function GET(request: NextRequest) {
   const user = await getAuthUser(request);
   if (!user) {
@@ -39,7 +38,7 @@ export async function GET(request: NextRequest) {
   const locationId = request.nextUrl.searchParams.get("locationId")?.trim() || undefined;
   const floor = request.nextUrl.searchParams.get("floor")?.trim() || undefined;
 
-  if (locationId && !uuidV7Pattern.test(locationId)) {
+  if (locationId && !isUuidV7(locationId)) {
     return NextResponse.json<ErrorResponse>(
       {
         success: false,

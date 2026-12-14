@@ -12,6 +12,7 @@ import {
   saveTempEmployeePhoto,
   validateEmployeePhoto,
 } from "@/lib/api/employee-photo";
+import { isUuidV7 } from "@/lib/uuid";
 
 type EmployeeUpdateInput = {
   lastName?: string;
@@ -44,8 +45,6 @@ type EmployeeColumn =
   | "self_pr"
   | "hobby_info";
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const allowedFields = new Set([
   "lastName",
@@ -111,8 +110,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (authResult.errorResponse) return authResult.errorResponse;
 
   const { id } = await params;
-  if (!uuidPattern.test(id)) {
-    return badRequest("社員IDは有効なUUIDで指定してください。");
+  if (!isUuidV7(id)) {
+    return badRequest("社員IDは有効なUUIDv7で指定してください。");
   }
 
   try {
@@ -212,8 +211,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   if (authResult.errorResponse) return authResult.errorResponse;
 
   const { id } = await params;
-  if (!uuidPattern.test(id)) {
-    return badRequest("社員IDは有効なUUIDで指定してください。");
+  if (!isUuidV7(id)) {
+    return badRequest("社員IDは有効なUUIDv7で指定してください。");
   }
 
   let rawBody: unknown;
@@ -294,8 +293,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       updates.push({ column, value: null });
       continue;
     }
-    if (typeof value !== "string" || !uuidPattern.test(value)) {
-      return badRequest(`${label}はUUIDまたはnullで指定してください。`);
+    if (!isUuidV7(value)) {
+      return badRequest(`${label}は有効なUUIDv7またはnullで指定してください。`);
     }
     updates.push({ column, value });
   }
@@ -319,10 +318,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   for (const field of ["skills", "credentials", "experiences"] as const) {
     if (!has(field)) continue;
     const values = body[field];
-    if (
-      !Array.isArray(values) ||
-      values.some((value) => typeof value !== "string" || !uuidV7Pattern.test(value))
-    ) {
+    if (!Array.isArray(values) || values.some((value) => !isUuidV7(value))) {
       return badRequest(`${field}はUUIDv7文字列の配列で指定してください。`);
     }
   }
@@ -339,7 +335,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       if (!isRecord(project)) {
         return badRequest("projectsの形式が不正です。");
       }
-      if (typeof project.projectId !== "string" || !uuidV7Pattern.test(project.projectId)) {
+      if (!isUuidV7(project.projectId)) {
         return badRequest("projectsのprojectIdには有効なUUIDv7を指定してください。");
       }
       const key = project.projectId.toLowerCase();
@@ -562,8 +558,8 @@ export async function DELETE(
   if (authResult.errorResponse) return authResult.errorResponse;
 
   const { id } = await params;
-  if (!uuidPattern.test(id)) {
-    return badRequest("社員IDは有効なUUIDで指定してください。");
+  if (!isUuidV7(id)) {
+    return badRequest("社員IDは有効なUUIDv7で指定してください。");
   }
   if (authResult.user.id.toLowerCase() === id.toLowerCase()) {
     return badRequest("ログイン中の自身のアカウントは削除できません。");

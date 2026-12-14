@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { QueryResultRow } from "pg";
 import { query } from "@/lib/db";
 import type { ErrorResponse } from "@/lib/types/auth";
+import { isUuidV7 } from "@/lib/uuid";
 
 interface EmployeeProject {
   name: string;
@@ -42,21 +43,16 @@ interface EmployeeDetailRow extends QueryResultRow {
   y: number | null;
 }
 
-const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!uuidV7Pattern.test(id)) {
+  if (!isUuidV7(id)) {
     return NextResponse.json<ErrorResponse>(
       {
         success: false,
-        error: "NOT_FOUND",
-        message: "指定された社員が見つかりません。",
+        error: "BAD_REQUEST",
+        message: "社員IDは有効なUUIDv7で指定してください。",
       },
-      { status: 404 }
+      { status: 400 }
     );
   }
 
