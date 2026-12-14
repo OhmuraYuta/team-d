@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { QueryResultRow } from "pg";
 import { uuidv7 } from "uuidv7";
-import { getAuthUser } from "@/lib/auth";
+import { getAuthUser, resolveActiveAccount } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { clearTokenCookie } from "@/lib/jwt";
 import { THANK_YOU_MESSAGE_MAX_LENGTH } from "@/lib/messages";
 import type { ErrorResponse } from "@/lib/types/auth";
 import { isUuidV7 } from "@/lib/uuid";
@@ -16,10 +17,36 @@ function errorResponse(error: string, message: string, status: number) {
 }
 
 export async function POST(request: NextRequest) {
-  const user = await getAuthUser(request);
-  if (!user) {
+  const jwtUser = await getAuthUser(request);
+  if (!jwtUser) {
     return errorResponse("UNAUTHORIZED", "認証が必要です。ログインしてください。", 401);
   }
+
+  let account;
+  try {
+    account = await resolveActiveAccount(jwtUser);
+  } catch (error) {
+    console.error("Message account verification error:", error);
+    return errorResponse("INTERNAL_SERVER_ERROR", "メッセージの送信に失敗しました。", 500);
+  }
+
+  if (account.status === "not_found") {
+    const response = errorResponse("UNAUTHORIZED", "認証が必要です。ログインしてください。", 401);
+    clearTokenCookie(response);
+    return response;
+  }
+
+  if (account.status === "locked") {
+    const response = errorResponse(
+      "ACCOUNT_LOCKED",
+      "アカウントがロックされています。管理者に問い合わせてください。",
+      403
+    );
+    clearTokenCookie(response);
+    return response;
+  }
+
+  const user = account.user;
 
   let body: unknown;
   try {
