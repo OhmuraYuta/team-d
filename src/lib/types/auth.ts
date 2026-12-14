@@ -25,6 +25,20 @@ export interface LogoutSuccessResponse {
   message: string;
 }
 
+export interface ChangeMyPasswordRequestBody {
+  currentPassword?: string;
+  newPassword?: string;
+}
+
+export interface AdminChangePasswordRequestBody {
+  newPassword?: string;
+}
+
+export interface PasswordChangeSuccessResponse {
+  success: true;
+  message: string;
+}
+
 export interface ErrorResponse {
   success: false;
   error: string;

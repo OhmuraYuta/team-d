@@ -141,6 +141,63 @@ paths:
                     type: string
                     example: ログアウトしました。
 
+  /auth/password:
+    put:
+      summary: ログイン中ユーザー自身のパスワード変更
+      description: ログイン中のユーザー（EMPLOYEE / ADMIN）自身のパスワードを変更します。現在のパスワードによる本人確認が必要です。
+      tags:
+        - Auth
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeMyPasswordInput'
+      responses:
+        '200':
+          description: パスワード変更成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordChangeResponse'
+        '400':
+          description: バリデーションエラー (現在のパスワード不一致、新旧同一、文字数制限違反、許可外フィールドなど)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証・トークン期限切れ・該当社員が存在しない場合
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: アカウントロック状態
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: サーバー内部エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /locations:
     get:
       summary: 拠点一覧の取得
@@ -877,6 +934,67 @@ paths:
       responses:
         '200':
           description: ロック解除成功
+
+  /admin/users/{id}/password:
+    put:
+      summary: 指定ユーザーのパスワード変更 (管理者機能)
+      description: 管理者権限により、指定した社員（管理者自身を含む全ユーザー）のパスワードを変更します。現在のパスワードは不要です。
+      tags:
+        - Admin
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: 対象社員ID (UUID)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminChangePasswordInput'
+      responses:
+        '200':
+          description: パスワード変更成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordChangeResponse'
+        '400':
+          description: バリデーションエラー (UUID形式不正、文字数制限違反、許可外フィールドなど)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 権限不足 (管理者以外)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 指定された社員が見つからない場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: サーバー内部エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           
   /admin/settings/max-failed-attempts:
     put:
@@ -1718,6 +1836,51 @@ components:
         message:
           type: string
           example: プロフィールを更新しました。
+    ChangeMyPasswordInput:
+      type: object
+      additionalProperties: false
+      required:
+        - currentPassword
+        - newPassword
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          minLength: 1
+          description: 現在のパスワード
+          example: CurrentPassword123
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+          description: 新しいパスワード (8文字以上128文字以内、空白のみ不可)
+          example: NewPassword456
+    AdminChangePasswordInput:
+      type: object
+      additionalProperties: false
+      required:
+        - newPassword
+      properties:
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+          description: 新しいパスワード (8文字以上128文字以内、空白のみ不可)
+          example: NewPassword456
+    PasswordChangeResponse:
+      type: object
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: パスワードを変更しました。
     MasterMutationInput:
       type: object
       required:

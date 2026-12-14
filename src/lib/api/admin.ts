@@ -3,15 +3,18 @@
 // モック時は成功レスポンスを返す（詳細な永続化は座席管理・社員管理の画面ブランチで拡充）。
 import { uuidv7 } from "uuidv7";
 import type {
+  AdminChangePasswordInput,
   AdminEmployeeDetail,
   AdminEmployeeRow,
   AdminMasterMutationResponse,
   EmployeeInput,
   MasterType,
+  PasswordChangeResponse,
   SeatInput,
 } from "@/lib/types";
 import { apiFetch, withMock } from "./client";
 import {
+  mockAdminChangePassword,
   mockCreateEmployee,
   mockCreateMasterItem,
   mockDeleteEmployee,
@@ -65,6 +68,21 @@ export async function unlockUser(id: string): Promise<{ success: boolean }> {
   return withMock(
     () => mockUnlockUser(id),
     () => apiFetch<{ success: boolean }>(`/admin/users/${id}/unlock`, { method: "POST" })
+  );
+}
+
+/** PUT /admin/users/:id/password 管理者による指定ユーザーのパスワード変更。 */
+export async function changeUserPassword(
+  id: string,
+  input: AdminChangePasswordInput
+): Promise<PasswordChangeResponse> {
+  return withMock(
+    () => mockAdminChangePassword(id, input),
+    () =>
+      apiFetch<PasswordChangeResponse>(`/admin/users/${id}/password`, {
+        method: "PUT",
+        body: JSON.stringify(input),
+      })
   );
 }
 

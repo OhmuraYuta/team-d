@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth-context";
 import type { EmployeeDetail, EmployeeProject } from "@/lib/types";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { DetailSection } from "./DetailSection";
 import { ProfileEditDialog } from "./ProfileEditDialog";
 import { ThankYouPanel } from "./ThankYouPanel";
@@ -60,6 +61,7 @@ export function EmployeeDetailView({
   const isAdmin = user?.role === "ADMIN";
   const isSelf = user?.id === employee.id;
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const name = `${employee.lastName} ${employee.firstName}`;
@@ -72,6 +74,8 @@ export function EmployeeDetailView({
   const showAdminEdit = isAdmin && Boolean(onStartAdminEdit);
   const showAdminDelete = isAdmin && !isSelf && Boolean(onRequestAdminDelete);
   const showSelfProfileEdit = !showAdminEdit && isSelf;
+  const showPasswordChange = isAdmin || isSelf;
+  const passwordChangeMode: "self" | "admin" = isAdmin ? "admin" : "self";
 
   const rows: Array<{ label: string; value: React.ReactNode }> = [
     { label: "部署", value: orDash(employee.department) },
@@ -135,7 +139,10 @@ export function EmployeeDetailView({
               <div className="min-w-0 flex-1 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-2xl">{name}</p>
-                  {(showAdminEdit || showAdminDelete) && (
+                  {(showAdminEdit ||
+                    showAdminDelete ||
+                    showSelfProfileEdit ||
+                    showPasswordChange) && (
                     <div className="flex flex-wrap items-center gap-2">
                       {showAdminEdit && (
                         <AdminEditButton
@@ -143,6 +150,23 @@ export function EmployeeDetailView({
                           onClick={() => {
                             setStatusMessage(null);
                             onStartAdminEdit?.();
+                          }}
+                        />
+                      )}
+                      {showSelfProfileEdit && (
+                        <EditProfileButton
+                          onClick={() => {
+                            setStatusMessage(null);
+                            setIsEditOpen(true);
+                          }}
+                        />
+                      )}
+                      {showPasswordChange && (
+                        <ChangePasswordButton
+                          disabled={isLoadingAdminEdit}
+                          onClick={() => {
+                            setStatusMessage(null);
+                            setIsPasswordDialogOpen(true);
                           }}
                         />
                       )}
@@ -156,14 +180,6 @@ export function EmployeeDetailView({
                         />
                       )}
                     </div>
-                  )}
-                  {showSelfProfileEdit && (
-                    <EditProfileButton
-                      onClick={() => {
-                        setStatusMessage(null);
-                        setIsEditOpen(true);
-                      }}
-                    />
                   )}
                 </div>
                 <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-[72px]">
@@ -189,7 +205,10 @@ export function EmployeeDetailView({
             <dl className="grid min-w-0 flex-1 grid-cols-[110px_minmax(0,1fr)] content-start gap-y-3 text-base @4xl:-mt-1.5 @4xl:grid-cols-[193px_minmax(0,1fr)] @4xl:gap-y-5 @4xl:text-xl @4xl:leading-[1.2] xl-short:mt-0 xl-short:grid-cols-[140px_minmax(0,1fr)] xl-short:gap-y-2 xl-short:text-base">
               <dd className="col-span-2 flex flex-wrap items-center justify-between gap-2 text-xl @4xl:text-2xl xl-short:text-xl">
                 <span>{name}</span>
-                {(showAdminEdit || showAdminDelete) && (
+                {(showAdminEdit ||
+                  showAdminDelete ||
+                  showSelfProfileEdit ||
+                  showPasswordChange) && (
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     {showAdminEdit && (
                       <AdminEditButton
@@ -198,6 +217,25 @@ export function EmployeeDetailView({
                           setStatusMessage(null);
                           onStartAdminEdit?.();
                         }}
+                      />
+                    )}
+                    {showSelfProfileEdit && (
+                      <EditProfileButton
+                        onClick={() => {
+                          setStatusMessage(null);
+                          setIsEditOpen(true);
+                        }}
+                        className="shrink-0"
+                      />
+                    )}
+                    {showPasswordChange && (
+                      <ChangePasswordButton
+                        disabled={isLoadingAdminEdit}
+                        onClick={() => {
+                          setStatusMessage(null);
+                          setIsPasswordDialogOpen(true);
+                        }}
+                        className="shrink-0"
                       />
                     )}
                     {showAdminDelete && (
@@ -210,15 +248,6 @@ export function EmployeeDetailView({
                       />
                     )}
                   </div>
-                )}
-                {showSelfProfileEdit && (
-                  <EditProfileButton
-                    onClick={() => {
-                      setStatusMessage(null);
-                      setIsEditOpen(true);
-                    }}
-                    className="shrink-0"
-                  />
                 )}
               </dd>
               <InfoRow label="社員ID" value={employee.employeeId} />
@@ -311,6 +340,23 @@ export function EmployeeDetailView({
           }}
         />
       )}
+
+      {showPasswordChange && (
+        <ChangePasswordDialog
+          open={isPasswordDialogOpen}
+          mode={passwordChangeMode}
+          targetEmployee={{
+            id: employee.id,
+            employeeId: employee.employeeId,
+            name,
+          }}
+          onClose={() => setIsPasswordDialogOpen(false)}
+          onSaved={(message) => {
+            setStatusMessage(message);
+            setIsPasswordDialogOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -368,6 +414,29 @@ function EditProfileButton({ onClick, className }: { onClick: () => void; classN
   return (
     <Button type="button" variant="outline" size="sm" onClick={onClick} className={className}>
       プロフィールを編集
+    </Button>
+  );
+}
+
+function ChangePasswordButton({
+  onClick,
+  disabled,
+  className,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={disabled}
+      onClick={onClick}
+      className={className}
+    >
+      パスワードを変更
     </Button>
   );
 }

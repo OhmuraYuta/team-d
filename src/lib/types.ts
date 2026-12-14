@@ -247,3 +247,19 @@ export interface MyProfileUpdateResponse {
   hobbyInfo: string;
   message: string;
 }
+
+// ---- パスワード変更 ----
+
+export interface ChangeMyPasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface AdminChangePasswordInput {
+  newPassword: string;
+}
+
+export interface PasswordChangeResponse {
+  success: true;
+  message: string;
+}
