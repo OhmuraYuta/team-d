@@ -1,7 +1,4 @@
 // 管理者機能API（AI_SPECIFICATION.md 4.4）。
-// 一覧・ロック解除はモックを完全実装。CRUD/設定変更は実APIのパスに沿った薄いラッパで、
-// モック時は成功レスポンスを返す（詳細な永続化は座席管理・社員管理の画面ブランチで拡充）。
-import { uuidv7 } from "uuidv7";
 import type {
   AdminChangePasswordInput,
   AdminEmployeeDetail,
@@ -11,7 +8,6 @@ import type {
   MasterType,
   MaxFailedAttemptsResponse,
   PasswordChangeResponse,
-  SeatInput,
   UnlockUserResponse,
   UpdateMaxFailedAttemptsResponse,
 } from "@/lib/types";
@@ -155,36 +151,6 @@ export async function updateMaxFailedAttempts(
         method: "PUT",
         body: JSON.stringify({ maxFailedAttempts }),
       })
-  );
-}
-
-// ---- 座席マスタ管理（座席管理画面 5.5）。実APIパスは暫定、バックと要調整。 ----
-
-export async function createSeat(input: SeatInput): Promise<{ id: string }> {
-  return withMock(
-    () => ({ id: uuidv7() }),
-    () => apiFetch<{ id: string }>("/admin/seats", { method: "POST", body: JSON.stringify(input) })
-  );
-}
-
-export async function updateSeat(
-  id: string,
-  input: Partial<SeatInput>
-): Promise<{ success: boolean }> {
-  return withMock(
-    () => ({ success: true }),
-    () =>
-      apiFetch<{ success: boolean }>(`/admin/seats/${id}`, {
-        method: "PUT",
-        body: JSON.stringify(input),
-      })
-  );
-}
-
-export async function deleteSeat(id: string): Promise<{ success: boolean }> {
-  return withMock(
-    () => ({ success: true }),
-    () => apiFetch<{ success: boolean }>(`/admin/seats/${id}`, { method: "DELETE" })
   );
 }
 

@@ -181,15 +181,7 @@ export interface AdminMasterMutationResponse {
   message: string;
 }
 
-// ---- 管理者機能（座席管理・社員管理で使用） ----
-
-export interface SeatInput {
-  locationId: string;
-  floor: string;
-  seatCode: string;
-  x: number;
-  y: number;
-}
+// ---- 管理者機能（社員管理で使用） ----
 
 export interface EmployeeInput {
   loginId: string;
