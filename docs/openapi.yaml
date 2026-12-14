@@ -934,6 +934,50 @@ paths:
       responses:
         '200':
           description: ロック解除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: アカウントロックを解除しました。
+        '400':
+          description: UUID形式不正
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 権限不足 (管理者以外)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 指定された社員が見つからない場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: サーバー内部エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /admin/users/{id}/password:
     put:
@@ -997,6 +1041,46 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           
   /admin/settings/max-failed-attempts:
+    get:
+      summary: ログイン試行回数の現在設定取得 (管理者機能)
+      description: 現在のログイン失敗許容回数を取得します。未設定時はデフォルト値 5 を返します。
+      tags:
+        - Admin
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 取得成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - maxFailedAttempts
+                properties:
+                  maxFailedAttempts:
+                    type: integer
+                    minimum: 1
+                    example: 5
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 権限不足 (管理者以外)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: サーバー内部エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     put:
       summary: ログイン試行回数の設定変更 (管理者機能)
       tags:
@@ -1565,6 +1649,17 @@ components:
               type: integer
             y:
               type: integer
+        isLocked:
+          type: boolean
+          description: アカウントロック状態（管理者ロールで閲覧した場合のみ返却）
+        failedAttempts:
+          type: integer
+          description: 連続ログイン失敗回数（管理者ロールで閲覧した場合のみ返却）
+        lockedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: アカウントロック日時（管理者ロールで閲覧した場合のみ返却。未ロック時は null）
     Message:
       type: object
       properties:

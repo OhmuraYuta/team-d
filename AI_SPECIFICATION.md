@@ -379,6 +379,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   ```
 - ※ `skills` / `credentials` / `experiences` はそれぞれのマスタ名称配列（`string[]`、`ORDER BY name`）で返却する。
 - ※ `projects` は参画プロジェクト一覧（`{ name, startDate, endDate }[]`、`startDate` / `endDate` は `YYYY-MM-DD` または `null`、`ORDER BY start_date DESC NULLS LAST, name, id`）で返却する。
+- ※ ログインユーザーが管理者（`ADMIN`）の場合にのみ、アカウント状態として `isLocked`（boolean）、`failedAttempts`（number）、`lockedAt`（ISO 8601 日時文字列または `null`）をあわせて返却する。一般社員（`EMPLOYEE`）には返却しない。
 
 #### `PATCH /employees/me/profile`
 - **概要**: ログイン中の社員自身のプロフィール（自己PR・趣味情報）の部分更新。更新対象は常にJWTペイロードの `id`（ログインユーザー自身）に固定する。
@@ -491,8 +492,8 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 - **Response (Not Found 404)**: 指定された社員が存在しない場合。
 - **Response (500)**: サーバー内部エラー（`error: "INTERNAL_SERVER_ERROR"`）。
 
-#### `PUT /admin/settings/max-failed-attempts`
-- **概要**: ログイン失敗許容回数の変更設定。
+#### `GET /admin/settings/max-failed-attempts` / `PUT /admin/settings/max-failed-attempts`
+- **概要**: ログイン失敗許容回数の取得・変更設定（管理者のみ）。`GET` は現在の設定値 `{ "maxFailedAttempts": 5 }`（未設定時はデフォルト `5`）を返却し、`PUT` は 1 以上の整数を受け取って更新する。
 
 #### `POST /admin/masters/:type` (新規登録) / `PUT /admin/masters/:type/:id` (名称更新) / `DELETE /admin/masters/:type/:id` (削除)
 - **概要**: 管理者によるマスタデータ（部署・拠点・役職・スキル・資格・業務経験・過去プロジェクト）の登録・名称変更・削除を行う。
@@ -648,6 +649,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   - **パスワード変更**:
     - 一般社員が自身の詳細画面を表示している場合、「パスワードを変更」ボタンからモーダルダイアログを開き、現在のパスワード・新しいパスワード・新しいパスワード（確認）を入力して自身のパスワードを変更（`PUT /auth/password`）できる。他社員の詳細画面では表示しない。
     - 管理者が社員詳細画面（自身を含む全社員）を表示している場合、「パスワードを変更」ボタンからモーダルダイアログを開き、現在のパスワードの入力なしで新しいパスワード・新しいパスワード（確認）を設定して対象社員のパスワードを変更（`PUT /admin/users/:id/password`）できる。
+  - **アカウントロック解除（管理者のみ）**: 管理者がロック中（`isLocked = true`）の社員詳細画面を表示している場合、アカウントロック中である旨の警告表示（失敗回数・ロック日時）と「ロック解除」ボタンを表示し、確認ダイアログ経由でロック解除および失敗回数のリセット（`POST /admin/users/:id/unlock`）を実行できる。一般社員には表示しない。
   - **「ありがとうを伝える」送信フォーム**: この画面から直接その社員に対してメッセージを送信できるテキストエリアを設置。
   - **「座席を確認する」ボタン**: クリックすると、その社員の座席が強調されたフロアマップ画面へ遷移。
 
