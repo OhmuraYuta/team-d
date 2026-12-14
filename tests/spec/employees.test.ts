@@ -251,6 +251,37 @@ describe("[4.2] GET /employees 検索条件", () => {
   });
 });
 
+describe("[4.2] GET /employees ページネーション", () => {
+  it("page=10000 は 200（範囲外のため results 空配列）、page=10001 や 0 は 400", async () => {
+    const ok = await search("?page=10000");
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({
+      totalCount: 3,
+      page: 10000,
+      perPage: 20,
+      totalPages: 1,
+      results: [],
+    });
+
+    expect((await search("?page=10001")).status).toBe(400);
+    expect((await search("?page=0")).status).toBe(400);
+  });
+
+  it("perPage で1ページあたりの件数を指定でき、limit は無視されてデフォルト20件になる", async () => {
+    const paged = await search("?page=1&perPage=2");
+    expect(paged.status).toBe(200);
+    expect(paged.body.totalCount).toBe(3);
+    expect(paged.body.perPage).toBe(2);
+    expect(paged.body.totalPages).toBe(2);
+    expect(paged.body.results).toHaveLength(2);
+
+    const legacyLimit = await search("?limit=1");
+    expect(legacyLimit.status).toBe(200);
+    expect(legacyLimit.body.perPage).toBe(20);
+    expect(legacyLimit.body.results).toHaveLength(3);
+  });
+});
+
 describe("[4.2] GET /employees/:id 社員詳細", () => {
   it("仕様のレスポンス例と同じ形で全項目を返す", async () => {
     const res = await send(detailRoute, `/api/v1/employees/${ids.ohmura}`, {

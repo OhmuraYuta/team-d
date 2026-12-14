@@ -43,8 +43,7 @@ export async function GET(request: NextRequest) {
   const projects = getQueryParamList(request, "project");
   const hobby = getQueryParam(request, "hobby");
   const pageRaw = getQueryParam(request, "page");
-  // 仕様は perPage。フロントが送る limit も後方互換として受ける（perPage優先）。
-  const perPageRaw = getQueryParam(request, "perPage") ?? getQueryParam(request, "limit");
+  const perPageRaw = getQueryParam(request, "perPage");
 
   const page = pageRaw === undefined ? 1 : Number(pageRaw);
   const perPage = perPageRaw === undefined ? 20 : Number(perPageRaw);

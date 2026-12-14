@@ -1,8 +1,8 @@
 // 社員検索まわりの部品（トップ画面で使用）。
 export {
-  DEFAULT_LIMIT,
+  DEFAULT_PER_PAGE,
   EMPTY_SEARCH_FORM,
-  LIMIT_OPTIONS,
+  PER_PAGE_OPTIONS,
   consumeHomeStatusMessage,
   lastHomeHref,
   readHomeSearch,

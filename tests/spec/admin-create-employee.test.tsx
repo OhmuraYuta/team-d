@@ -168,9 +168,9 @@ describe("検索結果ヘッダーの新規追加ボタン (SearchResults)", () 
         totalCount={1}
         loading={false}
         page={1}
-        limit={10}
+        perPage={10}
         onPageChange={() => {}}
-        onLimitChange={() => {}}
+        onPerPageChange={() => {}}
       />
     );
 
@@ -186,9 +186,9 @@ describe("検索結果ヘッダーの新規追加ボタン (SearchResults)", () 
         totalCount={1}
         loading={false}
         page={1}
-        limit={10}
+        perPage={10}
         onPageChange={() => {}}
-        onLimitChange={() => {}}
+        onPerPageChange={() => {}}
       />
     );
 
