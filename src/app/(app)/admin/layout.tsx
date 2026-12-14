@@ -24,5 +24,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return <LoadingOverlay label="管理者権限を確認中" />;
   }
 
-  return <div className="mx-auto flex w-full max-w-[1260px] flex-col gap-5">{children}</div>;
+  return (
+    <div className="mx-auto flex h-[calc(100dvh-91px)] min-h-[520px] w-full max-w-[1260px] flex-col gap-5 lg:h-[calc(100dvh-99px)]">
+      {children}
+    </div>
+  );
 }

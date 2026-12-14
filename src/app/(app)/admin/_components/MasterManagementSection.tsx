@@ -328,8 +328,8 @@ export function MasterManagementSection() {
   const activeTabId = `${tabIdPrefix}-tab-${activeType}`;
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="border-b border-border pb-0">
+    <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <CardHeader className="shrink-0 border-b border-border pb-0">
         <div className="pb-2">
           <CardTitle>マスタ管理</CardTitle>
         </div>
@@ -374,14 +374,18 @@ export function MasterManagementSection() {
         </div>
       </CardHeader>
 
-      <CardContent>
-        <div role="tabpanel" aria-labelledby={activeTabId} className="flex flex-col gap-5">
+      <CardContent className="flex min-h-0 flex-1 flex-col">
+        <div
+          role="tabpanel"
+          aria-labelledby={activeTabId}
+          className="flex min-h-0 flex-1 flex-col gap-5"
+        >
           {/* 操作完了メッセージ */}
           {statusMessage && (
             <p
               role="status"
               aria-live="polite"
-              className="rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
+              className="shrink-0 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
             >
               {statusMessage}
             </p>
@@ -391,7 +395,7 @@ export function MasterManagementSection() {
           <form
             onSubmit={handleAddSubmit}
             aria-labelledby={addHeadingId}
-            className="rounded-lg border border-border bg-muted/40 p-4"
+            className="shrink-0 rounded-lg border border-border bg-muted/40 p-4"
             noValidate
           >
             <h4 id={addHeadingId} className="mb-3 text-sm font-semibold text-foreground">
@@ -442,7 +446,7 @@ export function MasterManagementSection() {
           </form>
 
           {/* 絞り込み検索・件数表示 */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <search className="w-full sm:max-w-xs">
               <label htmlFor={filterInputId} className="sr-only">
                 登録済みの{activeConfig.label}を絞り込み
@@ -489,107 +493,109 @@ export function MasterManagementSection() {
                 : `登録されている${activeConfig.label}はありません。上のフォームから追加してください。`}
             </div>
           ) : (
-            <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-              {filteredItems.map((item) => {
-                const isEditing = editingId === item.id;
-                return (
-                  <li
-                    key={item.id}
-                    className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    {isEditing ? (
-                      <form
-                        onSubmit={(e) => void handleEditSubmit(e, item)}
-                        className="flex w-full flex-col gap-2"
-                        noValidate
-                      >
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                          <label htmlFor={`edit-${item.id}`} className="sr-only">
-                            {activeConfig.label}名を編集
-                          </label>
-                          <Input
-                            ref={editInputRef}
-                            id={`edit-${item.id}`}
-                            name="editName"
-                            type="text"
-                            value={editingName}
-                            maxLength={MASTER_NAME_MAX_LENGTH}
-                            autoFocus
-                            disabled={updating}
-                            aria-invalid={editError ? "true" : undefined}
-                            aria-describedby={editError ? editErrorId : undefined}
-                            onChange={(e) => {
-                              setEditingName(e.target.value);
-                              if (editError) setEditError(null);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === "Escape" && !e.nativeEvent.isComposing && !updating) {
-                                e.preventDefault();
-                                cancelEditing();
-                              }
-                            }}
-                            className="flex-1"
-                          />
-                          <div className="flex shrink-0 gap-2">
-                            <Button
-                              type="submit"
-                              variant="primary"
-                              size="sm"
-                              isLoading={updating}
+            <div className="min-h-0 flex-1">
+              <ul className="max-h-full divide-y divide-border overflow-y-auto overscroll-contain rounded-lg border border-border bg-card">
+                {filteredItems.map((item) => {
+                  const isEditing = editingId === item.id;
+                  return (
+                    <li
+                      key={item.id}
+                      className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      {isEditing ? (
+                        <form
+                          onSubmit={(e) => void handleEditSubmit(e, item)}
+                          className="flex w-full flex-col gap-2"
+                          noValidate
+                        >
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <label htmlFor={`edit-${item.id}`} className="sr-only">
+                              {activeConfig.label}名を編集
+                            </label>
+                            <Input
+                              ref={editInputRef}
+                              id={`edit-${item.id}`}
+                              name="editName"
+                              type="text"
+                              value={editingName}
+                              maxLength={MASTER_NAME_MAX_LENGTH}
+                              autoFocus
                               disabled={updating}
+                              aria-invalid={editError ? "true" : undefined}
+                              aria-describedby={editError ? editErrorId : undefined}
+                              onChange={(e) => {
+                                setEditingName(e.target.value);
+                                if (editError) setEditError(null);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Escape" && !e.nativeEvent.isComposing && !updating) {
+                                  e.preventDefault();
+                                  cancelEditing();
+                                }
+                              }}
+                              className="flex-1"
+                            />
+                            <div className="flex shrink-0 gap-2">
+                              <Button
+                                type="submit"
+                                variant="primary"
+                                size="sm"
+                                isLoading={updating}
+                                disabled={updating}
+                              >
+                                保存
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={updating}
+                                onClick={cancelEditing}
+                              >
+                                キャンセル
+                              </Button>
+                            </div>
+                          </div>
+                          {editError && (
+                            <p id={editErrorId} role="alert" className="text-sm text-destructive">
+                              {editError}
+                            </p>
+                          )}
+                        </form>
+                      ) : (
+                        <>
+                          <span className="min-w-0 flex-1 text-sm font-medium break-all text-foreground">
+                            {item.name}
+                          </span>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => startEditing(item)}
                             >
-                              保存
+                              編集
                             </Button>
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              disabled={updating}
-                              onClick={cancelEditing}
+                              className="border-destructive/40 text-destructive hover:bg-destructive/10"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(item);
+                              }}
                             >
-                              キャンセル
+                              削除
                             </Button>
                           </div>
-                        </div>
-                        {editError && (
-                          <p id={editErrorId} role="alert" className="text-sm text-destructive">
-                            {editError}
-                          </p>
-                        )}
-                      </form>
-                    ) : (
-                      <>
-                        <span className="min-w-0 flex-1 text-sm font-medium break-all text-foreground">
-                          {item.name}
-                        </span>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => startEditing(item)}
-                          >
-                            編集
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="border-destructive/40 text-destructive hover:bg-destructive/10"
-                            onClick={() => {
-                              setDeleteError(null);
-                              setDeleteTarget(item);
-                            }}
-                          >
-                            削除
-                          </Button>
-                        </div>
-                      </>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
         </div>
       </CardContent>
