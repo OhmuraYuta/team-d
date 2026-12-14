@@ -37,11 +37,14 @@ export function SearchTextInput({
   value,
   onChange,
   placeholder,
+  onEnter,
   className = "text-[10px]",
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
+  /** Enterキーで呼ばれる（検索ボタンを押さずに検索するため） */
+  onEnter?: () => void;
   className?: string;
 }) {
   return (
@@ -49,6 +52,12 @@ export function SearchTextInput({
       type="text"
       value={value}
       onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        // 日本語入力の変換確定のEnterでは検索しない（Safariは isComposing が false になるため keyCode 229 も見る）
+        if (e.key !== "Enter" || e.nativeEvent.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        onEnter?.();
+      }}
       placeholder={placeholder}
       className={cn(control, "placeholder:text-black/50", className)}
     />
@@ -59,11 +68,14 @@ export function SearchSelect({
   value,
   onChange,
   options,
+  onEnter,
   className = "text-[10px]",
 }: {
   value: string;
   onChange: (v: string) => void;
   options: MasterItem[];
+  /** 選択後にEnterキーで呼ばれる（検索ボタンを押さずに検索するため） */
+  onEnter?: () => void;
   className?: string;
 }) {
   return (
@@ -73,9 +85,14 @@ export function SearchSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          onEnter?.();
+        }}
         className={cn(control, "appearance-none bg-transparent pr-6", className)}
       >
-        <option value="">選択してください</option>
+        <option value="">すべて</option>
         {options.map((o) => (
           <option key={o.id} value={o.id}>
             {o.name}

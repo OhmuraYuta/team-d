@@ -272,6 +272,123 @@ export const mockEmployees: MockEmployee[] = [
   },
 ];
 
+// ---- 検索結果の表示確認用ダミー社員（EMP006〜EMP050） ----
+// 表示件数・ページ送り・スクロールの確認用に人数を増やす。乱数は使わず、
+// 一覧を順に組み合わせるので毎回同じデータになる（詳細画面のリロードでも同じ社員になる）。
+const DUMMY_COUNT = 45;
+const dummyLastNames = [
+  "高橋",
+  "伊藤",
+  "渡辺",
+  "山本",
+  "中村",
+  "小林",
+  "加藤",
+  "吉田",
+  "山田",
+  "松本",
+  "井上",
+  "木村",
+  "林",
+  "斎藤",
+  "清水",
+];
+const dummyFirstNames = [
+  { kanji: "翔", roma: "sho" },
+  { kanji: "結衣", roma: "yui" },
+  { kanji: "大輔", roma: "daisuke" },
+  { kanji: "彩", roma: "aya" },
+  { kanji: "拓也", roma: "takuya" },
+  { kanji: "真由", roma: "mayu" },
+  { kanji: "健太", roma: "kenta" },
+  { kanji: "千尋", roma: "chihiro" },
+  { kanji: "直樹", roma: "naoki" },
+  { kanji: "沙織", roma: "saori" },
+  { kanji: "亮", roma: "ryo" },
+];
+const dummyLastRoma: Record<string, string> = {
+  高橋: "takahashi",
+  伊藤: "ito",
+  渡辺: "watanabe",
+  山本: "yamamoto",
+  中村: "nakamura",
+  小林: "kobayashi",
+  加藤: "kato",
+  吉田: "yoshida",
+  山田: "yamada",
+  松本: "matsumoto",
+  井上: "inoue",
+  木村: "kimura",
+  林: "hayashi",
+  斎藤: "saito",
+  清水: "shimizu",
+};
+// スキル・資格・業務経験・プロジェクトは上のマスタにある名前だけを使う（IDで持つため）
+const dummySkillSets = [
+  ["Python", "C++"],
+  ["React", "TypeScript"],
+  ["組み込み"],
+  ["提案営業", "折衝"],
+  ["生産管理", "品質管理"],
+  ["Node.js", "TypeScript", "React"],
+  [],
+];
+const dummyCredentialSets = [
+  ["基本情報技術者"],
+  ["応用情報技術者", "AWS SAP"],
+  [],
+  ["QC検定2級"],
+  ["普通自動車免許"],
+];
+const dummyExperienceSets = [
+  ["要件定義"],
+  ["システム設計", "チームリード"],
+  [],
+  ["生産ライン改善"],
+];
+const dummyHobbies = ["ランニング", "旅行", "読書", "料理", "映画鑑賞", null];
+
+for (let i = 0; i < DUMMY_COUNT; i++) {
+  const lastName = dummyLastNames[i % dummyLastNames.length];
+  const first = dummyFirstNames[i % dummyFirstNames.length];
+  const no = String(i + 6).padStart(3, "0");
+  mockEmployees.push({
+    id: mockId(),
+    employeeId: `EMP${no}`,
+    password: "SecurePassword123",
+    lastName,
+    firstName: first.kanji,
+    email: `${first.roma}.${dummyLastRoma[lastName]}${no}@example.com`,
+    role: "EMPLOYEE",
+    isLocked: false,
+    failedAttempts: 0,
+    departmentId: mockDepartments[i % mockDepartments.length].id,
+    locationId: mockLocations[i % mockLocations.length].id,
+    positionId: mockPositions[(i % 3) + 2].id, // 主任・エンジニア・一般
+    seatId: null,
+    photoUrl: null,
+    selfPR: null,
+    hobbyInfo: dummyHobbies[i % dummyHobbies.length],
+    skillIds: dummySkillSets[i % dummySkillSets.length].map((n) => idByName(mockSkills, n)),
+    credentialIds: dummyCredentialSets[i % dummyCredentialSets.length].map((n) =>
+      idByName(mockCredentials, n)
+    ),
+    experienceIds: dummyExperienceSets[i % dummyExperienceSets.length].map((n) =>
+      idByName(mockExperiences, n)
+    ),
+    projects:
+      i % 3 === 0
+        ? []
+        : [
+            {
+              projectId: mockProjects[i % mockProjects.length].id,
+              startDate: "2024-04-01",
+              endDate: i % 2 === 0 ? "2025-03-31" : null,
+            },
+          ],
+  });
+}
+
 // ---- ルックアップ用マップ ----
 export const departmentById = new Map(mockDepartments.map((d) => [d.id, d]));
 export const locationById = new Map(mockLocations.map((l) => [l.id, l]));

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import type { EmployeeSummary } from "@/lib/types";
@@ -90,7 +91,10 @@ export function SearchResults({
               <thead>
                 <tr className="border-y border-input bg-skill-bg text-left">
                   <Th className="w-[110px]">社員ID</Th>
-                  <Th className="w-[180px]">氏名</Th>
+                  <Th className="w-[180px]">
+                    {/* 写真(30px)+間隔(10px)の分ずらし、名前の書き出しにそろえる */}
+                    <span className="pl-10">氏名</span>
+                  </Th>
                   <Th className="w-[150px]">部署</Th>
                   <Th className="w-[90px]">役職</Th>
                   <Th className="w-[110px]">拠点</Th>
@@ -107,10 +111,7 @@ export function SearchResults({
                         href={`/employees/${e.id}`}
                         className="flex items-center gap-2.5 hover:underline"
                       >
-                        <span
-                          className="h-[34px] w-[40px] shrink-0 rounded-[5px] bg-[#d9d9d9]"
-                          aria-hidden
-                        />
+                        <Thumbnail src={e.photoUrl} />
                         <span>
                           {e.lastName}　{e.firstName}
                         </span>
@@ -139,7 +140,10 @@ export function SearchResults({
               <thead>
                 <tr className="border-y border-input bg-skill-bg text-left">
                   <Th>社員ID</Th>
-                  <Th>氏名</Th>
+                  <Th>
+                    {/* 写真(30px)+間隔(8px)の分ずらし、名前の書き出しにそろえる */}
+                    <span className="pl-[38px]">氏名</span>
+                  </Th>
                   <Th>部署</Th>
                 </tr>
               </thead>
@@ -152,10 +156,7 @@ export function SearchResults({
                         href={`/employees/${e.id}`}
                         className="flex items-center gap-2 hover:underline"
                       >
-                        <span
-                          className="h-[34px] w-[40px] shrink-0 rounded-[5px] bg-[#d9d9d9]"
-                          aria-hidden
-                        />
+                        <Thumbnail src={e.photoUrl} />
                         <span className="text-xs">
                           {e.lastName}　{e.firstName}
                         </span>
@@ -183,4 +184,29 @@ function Th({ children, className }: { children: React.ReactNode; className?: st
 
 function Td({ children, className }: { children: React.ReactNode; className?: string }) {
   return <td className={cn("px-3 py-2 align-middle", className)}>{children}</td>;
+}
+
+/**
+ * 氏名横の顔写真サムネイル。社員詳細の写真枠と同じ縦長（5:6）に合わせる。
+ * 写真が無い・読み込めないときはグレーの枠を表示する。
+ */
+function Thumbnail({ src }: { src: string | null }) {
+  const [failed, setFailed] = useState(false);
+  const box = "h-[36px] w-[30px] shrink-0 rounded-[5px]";
+
+  if (!src || failed) {
+    return <span className={cn(box, "bg-[#d9d9d9]")} aria-hidden />;
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      width={30}
+      height={36}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={cn(box, "border border-input object-cover")}
+    />
+  );
 }
