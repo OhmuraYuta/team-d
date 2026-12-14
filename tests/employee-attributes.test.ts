@@ -39,8 +39,8 @@ describe("マスタ一覧取得API (skills / credentials / experiences / project
     const awsId = await insertMaster("credentials", "AWS SAP");
     const reqId = await insertMaster("experiences", "要件定義");
     const designId = await insertMaster("experiences", "システム設計");
-    const pj2Id = await insertMaster("projects", "新製品制御システム開発");
     const pj1Id = await insertMaster("projects", "社内ポータル刷新");
+    const pj2Id = await insertMaster("projects", "新製品制御システム開発");
 
     const skillsRes = await send(getSkillsRoute, "/api/v1/skills", { cookie });
     expect(skillsRes.status).toBe(200);
@@ -66,8 +66,8 @@ describe("マスタ一覧取得API (skills / credentials / experiences / project
     const projRes = await send(getProjectsRoute, "/api/v1/projects", { cookie });
     expect(projRes.status).toBe(200);
     expect(await projRes.json()).toEqual([
-      { id: pj1Id, name: "社内ポータル刷新" },
       { id: pj2Id, name: "新製品制御システム開発" },
+      { id: pj1Id, name: "社内ポータル刷新" },
     ]);
   });
 });
