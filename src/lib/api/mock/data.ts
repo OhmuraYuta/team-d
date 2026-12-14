@@ -121,6 +121,7 @@ export interface MockEmployee {
   role: Role;
   isLocked: boolean;
   failedAttempts: number;
+  lockedAt?: string | null;
   departmentId: string | null;
   locationId: string | null;
   positionId: string | null;
@@ -258,6 +259,7 @@ export const mockEmployees: MockEmployee[] = [
     role: "EMPLOYEE",
     isLocked: true, // ロック済みアカウントの例（管理画面のロック解除UI検証用）
     failedAttempts: 5,
+    lockedAt: "2026-06-29T09:00:00.000Z",
     departmentId: mockDepartments[2].id,
     locationId: honsha.id,
     positionId: mockPositions[0].id,

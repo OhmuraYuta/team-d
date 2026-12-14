@@ -23,6 +23,7 @@ export {
   createEmployee,
   updateEmployee,
   deleteEmployee,
+  getMaxFailedAttempts,
   updateMaxFailedAttempts,
   createSeat,
   updateSeat,

@@ -20,12 +20,15 @@ import type {
   LoginSuccessResponse,
   MasterItem,
   MasterType,
+  MaxFailedAttemptsResponse,
   MyProfileUpdateInput,
   MyProfileUpdateResponse,
   PasswordChangeResponse,
   SendMessageRequest,
   SendMessageResponse,
   ThankYouMessage,
+  UnlockUserResponse,
+  UpdateMaxFailedAttemptsResponse,
 } from "@/lib/types";
 import { getMasterConfig, MASTER_NAME_MAX_LENGTH } from "@/lib/masters";
 import { validateNewPassword } from "@/lib/password";
@@ -122,6 +125,9 @@ function toDetail(e: MockEmployee): EmployeeDetail {
           y: seat.y,
         }
       : null,
+    isLocked: e.isLocked,
+    failedAttempts: e.failedAttempts,
+    lockedAt: e.lockedAt ?? null,
   };
 }
 
@@ -391,13 +397,47 @@ export function mockGetAdminEmployees(): AdminEmployeeRow[] {
   return mockEmployees.map(toAdminRow);
 }
 
-export function mockUnlockUser(id: string): { success: boolean } {
+let mockMaxFailedAttempts = 5;
+
+export function mockUnlockUser(id: string): UnlockUserResponse {
   const emp = mockEmployees.find((e) => e.id === id);
-  if (emp) {
-    emp.isLocked = false;
-    emp.failedAttempts = 0;
+  if (!emp) {
+    throw new ApiError(404, {
+      success: false,
+      error: "NOT_FOUND",
+      message: "指定された社員が見つかりません。",
+    });
   }
-  return { success: Boolean(emp) };
+  emp.isLocked = false;
+  emp.failedAttempts = 0;
+  emp.lockedAt = null;
+  return { success: true, message: "アカウントロックを解除しました。" };
+}
+
+export function mockGetMaxFailedAttempts(): MaxFailedAttemptsResponse {
+  return { maxFailedAttempts: mockMaxFailedAttempts };
+}
+
+export function mockUpdateMaxFailedAttempts(
+  maxFailedAttempts: number
+): UpdateMaxFailedAttemptsResponse {
+  if (
+    typeof maxFailedAttempts !== "number" ||
+    !Number.isSafeInteger(maxFailedAttempts) ||
+    maxFailedAttempts < 1
+  ) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: "maxFailedAttemptsには1以上の整数を指定してください。",
+    });
+  }
+  mockMaxFailedAttempts = maxFailedAttempts;
+  return {
+    success: true,
+    maxFailedAttempts,
+    message: "ログイン失敗許容回数を変更しました。",
+  };
 }
 
 export function mockAdminChangePassword(

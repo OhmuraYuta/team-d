@@ -3,8 +3,45 @@ import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { ErrorResponse } from "@/lib/types/auth";
 
+const DEFAULT_MAX_FAILED_ATTEMPTS = 5;
+
 interface UpdateMaxFailedAttemptsRequest {
   maxFailedAttempts?: unknown;
+}
+
+interface SettingRow {
+  value: string;
+}
+
+export async function GET(request: NextRequest) {
+  const authResult = await requireAdmin(request);
+  if (authResult.errorResponse) return authResult.errorResponse;
+
+  try {
+    const result = await query<SettingRow>(
+      `SELECT value FROM system_settings WHERE key = 'max_failed_attempts'`
+    );
+
+    let maxFailedAttempts = DEFAULT_MAX_FAILED_ATTEMPTS;
+    if (result.rows.length > 0) {
+      const parsed = Number(result.rows[0].value);
+      if (Number.isSafeInteger(parsed) && parsed >= 1) {
+        maxFailedAttempts = parsed;
+      }
+    }
+
+    return NextResponse.json({ maxFailedAttempts });
+  } catch (error) {
+    console.error("Max failed attempts get error:", error);
+    return NextResponse.json<ErrorResponse>(
+      {
+        success: false,
+        error: "INTERNAL_SERVER_ERROR",
+        message: "サーバー内部エラーが発生しました。",
+      },
+      { status: 500 }
+    );
+  }
 }
 
 export async function PUT(request: NextRequest) {

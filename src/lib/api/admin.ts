@@ -9,8 +9,11 @@ import type {
   AdminMasterMutationResponse,
   EmployeeInput,
   MasterType,
+  MaxFailedAttemptsResponse,
   PasswordChangeResponse,
   SeatInput,
+  UnlockUserResponse,
+  UpdateMaxFailedAttemptsResponse,
 } from "@/lib/types";
 import { apiFetch, withMock } from "./client";
 import {
@@ -21,9 +24,11 @@ import {
   mockDeleteMasterItem,
   mockGetAdminEmployee,
   mockGetAdminEmployees,
+  mockGetMaxFailedAttempts,
   mockUnlockUser,
   mockUpdateEmployee,
   mockUpdateMasterItem,
+  mockUpdateMaxFailedAttempts,
 } from "./mock/handlers";
 
 const NULLABLE_ARRAY_FIELDS = new Set(["skills", "credentials", "experiences", "projects"]);
@@ -64,10 +69,10 @@ export async function getAdminEmployees(): Promise<AdminEmployeeRow[]> {
 }
 
 /** POST /admin/users/:id/unlock アカウントロック解除（失敗回数リセット）。 */
-export async function unlockUser(id: string): Promise<{ success: boolean }> {
+export async function unlockUser(id: string): Promise<UnlockUserResponse> {
   return withMock(
     () => mockUnlockUser(id),
-    () => apiFetch<{ success: boolean }>(`/admin/users/${id}/unlock`, { method: "POST" })
+    () => apiFetch<UnlockUserResponse>(`/admin/users/${id}/unlock`, { method: "POST" })
   );
 }
 
@@ -131,14 +136,24 @@ export async function deleteEmployee(id: string): Promise<void> {
   );
 }
 
-/** PUT /admin/settings/max-failed-attempts ログイン失敗許容回数の変更。 */
-export async function updateMaxFailedAttempts(value: number): Promise<{ success: boolean }> {
+/** GET /admin/settings/max-failed-attempts ログイン失敗許容回数の取得。 */
+export async function getMaxFailedAttempts(): Promise<MaxFailedAttemptsResponse> {
   return withMock(
-    () => ({ success: true }),
+    () => mockGetMaxFailedAttempts(),
+    () => apiFetch<MaxFailedAttemptsResponse>("/admin/settings/max-failed-attempts")
+  );
+}
+
+/** PUT /admin/settings/max-failed-attempts ログイン失敗許容回数の変更。 */
+export async function updateMaxFailedAttempts(
+  maxFailedAttempts: number
+): Promise<UpdateMaxFailedAttemptsResponse> {
+  return withMock(
+    () => mockUpdateMaxFailedAttempts(maxFailedAttempts),
     () =>
-      apiFetch<{ success: boolean }>("/admin/settings/max-failed-attempts", {
+      apiFetch<UpdateMaxFailedAttemptsResponse>("/admin/settings/max-failed-attempts", {
         method: "PUT",
-        body: JSON.stringify({ value }),
+        body: JSON.stringify({ maxFailedAttempts }),
       })
   );
 }

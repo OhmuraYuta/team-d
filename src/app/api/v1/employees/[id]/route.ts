@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { QueryResultRow } from "pg";
+import { getAuthUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import type { ErrorResponse } from "@/lib/types/auth";
 
@@ -40,14 +41,14 @@ interface EmployeeDetailRow extends QueryResultRow {
   floor: string | null;
   x: number | null;
   y: number | null;
+  is_locked: boolean;
+  failed_attempts: number;
+  locked_at: Date | string | null;
 }
 
 const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!uuidV7Pattern.test(id)) {
     return NextResponse.json<ErrorResponse>(
@@ -110,7 +111,10 @@ export async function GET(
         seat.seat_code,
         seat.floor,
         seat.x,
-        seat.y
+        seat.y,
+        e.is_locked,
+        e.failed_attempts,
+        e.locked_at
       FROM employees e
       LEFT JOIN departments d ON d.id = e.department_id
       LEFT JOIN locations l ON l.id = e.location_id
@@ -143,6 +147,9 @@ export async function GET(
         }
       : undefined;
 
+    const authUser = await getAuthUser(request);
+    const isAdmin = authUser?.role === "ADMIN";
+
     return NextResponse.json({
       id: employee.id,
       employeeId: employee.employee_id,
@@ -160,6 +167,13 @@ export async function GET(
       selfPR: employee.self_pr,
       hobbyInfo: employee.hobby_info,
       ...(seat ? { seat } : {}),
+      ...(isAdmin
+        ? {
+            isLocked: employee.is_locked,
+            failedAttempts: employee.failed_attempts,
+            lockedAt: employee.locked_at ? new Date(employee.locked_at).toISOString() : null,
+          }
+        : {}),
     });
   } catch (error) {
     console.error("Employee detail error:", error);

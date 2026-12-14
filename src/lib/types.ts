@@ -78,6 +78,10 @@ export interface EmployeeDetail {
   selfPR: string | null;
   hobbyInfo: string | null;
   seat: Seat | null;
+  /** 管理者（ADMIN）閲覧時のみAPIから返却されるアカウントロック状態 */
+  isLocked?: boolean;
+  failedAttempts?: number;
+  lockedAt?: string | null;
 }
 
 /** ありがとうメッセージ（GET /messages/latest の要素） */
@@ -261,5 +265,22 @@ export interface AdminChangePasswordInput {
 
 export interface PasswordChangeResponse {
   success: true;
+  message: string;
+}
+
+// ---- アカウントロック解除・ログイン失敗許容回数設定 ----
+
+export interface UnlockUserResponse {
+  success: true;
+  message: string;
+}
+
+export interface MaxFailedAttemptsResponse {
+  maxFailedAttempts: number;
+}
+
+export interface UpdateMaxFailedAttemptsResponse {
+  success: true;
+  maxFailedAttempts: number;
   message: string;
 }
