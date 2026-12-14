@@ -330,11 +330,8 @@ export function MasterManagementSection() {
   return (
     <Card className="overflow-hidden">
       <CardHeader className="border-b border-border pb-0">
-        <div className="flex flex-col gap-1 pb-3">
+        <div className="pb-2">
           <CardTitle>マスタ管理</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            管理するマスタ種別を選択して、項目の追加・名称変更・削除を行えます。
-          </p>
         </div>
 
         {/* 単一行の横スクロール対応タブリスト（選択状態は色と下線ボーダーの両方で表現） */}

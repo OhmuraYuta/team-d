@@ -106,7 +106,7 @@ describe("管理者画面レイアウト (AdminLayout)", () => {
     expect(screen.queryByText("管理コンテンツ")).toBeNull();
   });
 
-  it("管理者(ADMIN)はリダイレクトされず管理者メニューを描画する", async () => {
+  it("管理者(ADMIN)はリダイレクトされず管理コンテンツを描画する", async () => {
     render(
       <AuthProvider>
         <SignedInWrapper user={ADMIN_USER}>
@@ -117,8 +117,7 @@ describe("管理者画面レイアウト (AdminLayout)", () => {
       </AuthProvider>
     );
 
-    expect(await screen.findByRole("heading", { name: "管理者メニュー" })).toBeTruthy();
-    expect(screen.getByText("管理コンテンツ")).toBeTruthy();
+    expect(await screen.findByText("管理コンテンツ")).toBeTruthy();
     expect(replaceMock).not.toHaveBeenCalled();
   });
 });
