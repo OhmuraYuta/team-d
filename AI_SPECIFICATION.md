@@ -534,7 +534,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 #### `GET /departments`
 - **概要**: 部署一覧の取得。社員検索フォームの部署プルダウン、管理画面の部署選択肢として使用する。
-- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **認証**: 必須（`proxy.ts` でJWT検証、未認証は `401 Unauthorized`）。
 - **Response (200)**:
   ```json
   [
@@ -548,7 +548,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 #### `GET /locations`
 - **概要**: 拠点一覧の取得。フロアマップの拠点選択肢、社員検索フォームの拠点プルダウン、管理画面の拠点選択肢として使用する。
-- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **認証**: 必須（`proxy.ts` でJWT検証、未認証は `401 Unauthorized`）。
 - **Response (200)**:
   ```json
   [
@@ -562,7 +562,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 #### `GET /positions`
 - **概要**: 役職一覧の取得。社員検索フォームの役職プルダウン、管理画面の役職選択肢として使用する。
-- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **認証**: 必須（`proxy.ts` でJWT検証、未認証は `401 Unauthorized`）。
 - **Response (200)**:
   ```json
   [
@@ -576,7 +576,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 #### `GET /skills`
 - **概要**: スキル一覧の取得。社員検索フォームのスキル選択、管理画面のスキル選択肢として使用する。
-- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **認証**: 必須（`proxy.ts` でJWT検証、未認証は `401 Unauthorized`）。
 - **Response (200)**:
   ```json
   [
@@ -590,7 +590,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 #### `GET /credentials`
 - **概要**: 資格一覧の取得。社員検索フォームの資格選択、管理画面の資格選択肢として使用する。
-- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **認証**: 必須（`proxy.ts` でJWT検証、未認証は `401 Unauthorized`）。
 - **Response (200)**:
   ```json
   [
@@ -604,7 +604,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 #### `GET /experiences`
 - **概要**: 業務経験一覧の取得。社員検索フォームの業務経験選択、管理画面の業務経験選択肢として使用する。
-- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **認証**: 必須（`proxy.ts` でJWT検証、未認証は `401 Unauthorized`）。
 - **Response (200)**:
   ```json
   [
@@ -618,7 +618,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 #### `GET /projects`
 - **概要**: 過去プロジェクト一覧の取得。社員検索フォームの過去担当プロジェクト選択、管理画面の過去プロジェクト選択肢として使用する。
-- **認証**: 必須（`middleware.ts` でJWT検証、未認証は `401 Unauthorized`）。
+- **認証**: 必須（`proxy.ts` でJWT検証、未認証は `401 Unauthorized`）。
 - **Response (200)**:
   ```json
   [
