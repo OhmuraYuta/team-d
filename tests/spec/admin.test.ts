@@ -5,7 +5,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { uuidv7 } from "uuidv7";
 import { POST as createRoute } from "@/app/api/v1/admin/employees/route";
-import { DELETE as deleteRoute, PUT as updateRoute } from "@/app/api/v1/admin/employees/[id]/route";
+import {
+  DELETE as deleteRoute,
+  GET as adminDetailRoute,
+  PUT as updateRoute,
+} from "@/app/api/v1/admin/employees/[id]/route";
 import { PUT as settingsRoute } from "@/app/api/v1/admin/settings/max-failed-attempts/route";
 import { POST as unlockRoute } from "@/app/api/v1/admin/users/[id]/unlock/route";
 import { GET as searchRoute } from "@/app/api/v1/employees/route";
@@ -43,6 +47,12 @@ const newEmployee = {
 
 const create = (body: unknown, cookie = adminCookie) =>
   send(createRoute, "/api/v1/admin/employees", { method: "POST", cookie, body });
+const adminDetail = (id: string, cookie = adminCookie) =>
+  send(adminDetailRoute, `/api/v1/admin/employees/${id}`, {
+    method: "GET",
+    cookie,
+    params: { id },
+  });
 const update = (id: string, body: unknown, cookie = adminCookie) =>
   send(updateRoute, `/api/v1/admin/employees/${id}`, {
     method: "PUT",
@@ -69,6 +79,7 @@ const employeeCount = async () =>
 // ---------------------------------------------------------------------------
 describe("[2][6.1] 管理者機能の権限", () => {
   const operations = {
+    "GET /admin/employees/:id": (c: string) => adminDetail(employeeId, c),
     "POST /admin/employees": (c: string) => create(newEmployee, c),
     "PUT /admin/employees/:id": (c: string) => update(employeeId, { lastName: "改ざん" }, c),
     "DELETE /admin/employees/:id": (c: string) => remove(employeeId, c),
@@ -260,6 +271,61 @@ describe("[4.4] PUT /admin/employees/:id（更新）", () => {
     );
     expect(projRows).toHaveLength(1);
     expect(projRows[0].project_id).toBe(proj);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe("[4.4] GET /admin/employees/:id（編集用詳細取得）", () => {
+  it("200 でロール・各マスタID・過去プロジェクト参画履歴を返す", async () => {
+    const dept = await insertMaster("departments", "技術開発部");
+    const loc = await insertMaster("locations", "技術センター");
+    const pos = await insertMaster("positions", "主任");
+    const skill = await insertMaster("skills", "TypeScript");
+    const cred = await insertMaster("credentials", "応用情報技術者");
+    const exp = await insertMaster("experiences", "システム設計");
+    const proj = await insertMaster("projects", "基幹刷新");
+
+    await update(employeeId, {
+      lastName: "編集",
+      firstName: "対象",
+      role: "ADMIN",
+      departmentId: dept,
+      locationId: loc,
+      positionId: pos,
+      selfPR: "PR本文",
+      hobbyInfo: "読書",
+      skills: [skill],
+      credentials: [cred],
+      experiences: [exp],
+      projects: [{ projectId: proj, startDate: "2025-04-01", endDate: "2026-03-31" }],
+    });
+
+    const res = await adminDetail(employeeId);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      id: employeeId,
+      loginId: "EMP001",
+      lastName: "編集",
+      firstName: "対象",
+      email: "emp001@example.com",
+      role: "ADMIN",
+      departmentId: dept,
+      locationId: loc,
+      positionId: pos,
+      seatId: null,
+      photoUrl: null,
+      selfPR: "PR本文",
+      hobbyInfo: "読書",
+      skills: [skill],
+      credentials: [cred],
+      experiences: [exp],
+      projects: [{ projectId: proj, startDate: "2025-04-01", endDate: "2026-03-31" }],
+    });
+  });
+
+  it("存在しないUUIDは404、不正なIDは400を返す", async () => {
+    expect((await adminDetail(uuidv7())).status).toBe(404);
+    expect((await adminDetail("invalid-id")).status).toBe(400);
   });
 });
 

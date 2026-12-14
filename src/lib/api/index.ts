@@ -15,6 +15,7 @@ export {
   getSeats,
 } from "./masters";
 export {
+  getAdminEmployee,
   getAdminEmployees,
   unlockUser,
   createEmployee,

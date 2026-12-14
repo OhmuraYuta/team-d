@@ -200,6 +200,31 @@ export interface AdminEmployeeRow extends EmployeeSummary {
   failedAttempts: number;
 }
 
+/** 管理者用の社員編集詳細（GET /admin/employees/:id） */
+export interface AdminEmployeeDetail {
+  id: string;
+  loginId: string;
+  lastName: string;
+  firstName: string;
+  email: string;
+  role: Role;
+  departmentId: string | null;
+  locationId: string | null;
+  positionId: string | null;
+  seatId: string | null;
+  photoUrl: string | null;
+  selfPR: string | null;
+  hobbyInfo: string | null;
+  skills: string[];
+  credentials: string[];
+  experiences: string[];
+  projects: Array<{
+    projectId: string;
+    startDate: string | null;
+    endDate: string | null;
+  }>;
+}
+
 // ---- ログイン中社員自身のプロフィール更新 ----
 
 export interface MyProfileUpdateInput {
