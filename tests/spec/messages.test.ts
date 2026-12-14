@@ -124,6 +124,44 @@ describe("[4.3] POST /messages", () => {
     });
     expect(res.status).toBe(401);
   });
+
+  it("トークン発行後に削除された社員は送信できない（401 + Cookie削除）", async () => {
+    await pool.query("DELETE FROM employees WHERE id = $1", [senderId]);
+    const res = await send(await postMessages(), "/api/v1/messages", {
+      method: "POST",
+      cookie,
+      body: { receiverId, content: "削除済みユーザーからの送信" },
+    });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ success: false, error: "UNAUTHORIZED" });
+    expect(res.headers.get("set-cookie")).toMatch(/token=.*Max-Age=0/i);
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM thank_you_messages");
+    expect(rows[0].n).toBe(0);
+  });
+
+  it("トークン発行後にロックされた社員は送信できない（403 ACCOUNT_LOCKED + Cookie削除）", async () => {
+    await pool.query("UPDATE employees SET is_locked = TRUE WHERE id = $1", [senderId]);
+    const res = await send(await postMessages(), "/api/v1/messages", {
+      method: "POST",
+      cookie,
+      body: { receiverId, content: "ロック済みユーザーからの送信" },
+    });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ success: false, error: "ACCOUNT_LOCKED" });
+    expect(res.headers.get("set-cookie")).toMatch(/token=.*Max-Age=0/i);
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM thank_you_messages");
+    expect(rows[0].n).toBe(0);
+  });
+
+  it("存在しない送信先社員を指定したら 404", async () => {
+    const res = await send(await postMessages(), "/api/v1/messages", {
+      method: "POST",
+      cookie,
+      body: { receiverId: "01907d72-f12a-7abc-bcde-999999999999", content: "ありがとう" },
+    });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ success: false, error: "NOT_FOUND" });
+  });
 });
 
 describe("[4.3] GET /messages/latest", () => {
