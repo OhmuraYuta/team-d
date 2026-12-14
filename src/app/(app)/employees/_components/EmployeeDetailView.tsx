@@ -111,7 +111,7 @@ export function EmployeeDetailView({
             href={`/floor-map?employeeId=${employee.id}`}
             className="flex items-center gap-[5px] border-b border-black text-sm leading-tight @4xl:absolute @4xl:top-full @4xl:right-0 @4xl:text-base @4xl:whitespace-nowrap xl-short:static xl-short:text-sm"
           >
-            座席表を見る
+            座席を確認する
             <img
               src="/images/icons/external-link.svg"
               alt=""

@@ -25,7 +25,7 @@ export default function FloorMapPage() {
 function FloorMapContent() {
   const router = useRouter();
   const { user, isReady } = useAuth();
-  // 社員詳細の「座席表を見る」から来たときは ?employeeId= の社員の席を選んだ状態で開く
+  // 社員詳細の「座席を確認する」から来たときは ?employeeId= の社員の席を選んだ状態で開く
   const focusEmployeeId = useSearchParams().get("employeeId");
   /** 最初に座席を読み込んだときに選ぶ席と社員（使ったら空にする） */
   const focusRef = useRef<{ seatCode: string; employee: EmployeeDetail } | null>(null);
