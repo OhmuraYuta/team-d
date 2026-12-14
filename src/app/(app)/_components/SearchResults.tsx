@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import type { EmployeeSummary } from "@/lib/types";
 import { LoadingOverlay } from "@/components/ui";
-import { LIMIT_OPTIONS, Pagination, SkillTags } from "@/components/employee-search";
+import { PER_PAGE_OPTIONS, Pagination, SkillTags } from "@/components/employee-search";
 import { cn } from "@/lib/utils";
 
 interface SearchResultsProps {
@@ -12,9 +12,9 @@ interface SearchResultsProps {
   totalCount: number;
   loading: boolean;
   page: number;
-  limit: number;
+  perPage: number;
   onPageChange: (page: number) => void;
-  onLimitChange: (limit: number) => void;
+  onPerPageChange: (perPage: number) => void;
 }
 
 /**
@@ -28,16 +28,17 @@ export function SearchResults({
   totalCount,
   loading,
   page,
-  limit,
+  perPage,
   onPageChange,
-  onLimitChange,
+  onPerPageChange,
 }: SearchResultsProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
-  const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+  const totalPages = Math.max(1, Math.ceil(totalCount / perPage));
 
-  // 実APIが page / limit を無視して全件返す場合に備え、クライアント側でも切り出す
-  const rows = results.length > limit ? results.slice((page - 1) * limit, page * limit) : results;
+  // 実APIが page / perPage を無視して全件返す場合に備え、クライアント側でも切り出す
+  const rows =
+    results.length > perPage ? results.slice((page - 1) * perPage, page * perPage) : results;
 
   return (
     <section className="rounded-lg border border-input bg-card shadow-card">
@@ -50,11 +51,11 @@ export function SearchResults({
         <label className="ml-auto flex items-center gap-1 text-xs">
           表示件数：
           <select
-            value={limit}
-            onChange={(e) => onLimitChange(Number(e.target.value))}
+            value={perPage}
+            onChange={(e) => onPerPageChange(Number(e.target.value))}
             className="rounded-[5px] border border-input bg-transparent py-1.5 pr-1 pl-2.5 text-[10px]"
           >
-            {LIMIT_OPTIONS.map((n) => (
+            {PER_PAGE_OPTIONS.map((n) => (
               <option key={n} value={n}>
                 {n}件
               </option>

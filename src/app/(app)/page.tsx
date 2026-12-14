@@ -6,7 +6,7 @@ import { searchEmployees } from "@/lib/api";
 import type { EmployeeSearchParams, EmployeeSummary } from "@/lib/types";
 import { ThankYouMessages } from "./_components/ThankYouMessages";
 import {
-  DEFAULT_LIMIT,
+  DEFAULT_PER_PAGE,
   SearchConditions,
   consumeHomeStatusMessage,
   readHomeSearch,
@@ -37,7 +37,11 @@ function TopPageContent() {
   const queryString = useSearchParams().toString();
   const search = useMemo(() => readHomeSearch(new URLSearchParams(queryString)), [queryString]);
   // 入力欄に戻す値。ページ送り等では変えず、条件が変わったときだけ作り直す
-  const paramsQuery = writeHomeSearch({ params: search.params, page: 1, limit: DEFAULT_LIMIT });
+  const paramsQuery = writeHomeSearch({
+    params: search.params,
+    page: 1,
+    perPage: DEFAULT_PER_PAGE,
+  });
   const formValues = useMemo(
     () => toSearchForm(readHomeSearch(new URLSearchParams(paramsQuery)).params),
     [paramsQuery]
@@ -56,10 +60,10 @@ function TopPageContent() {
     }
   }, []);
 
-  const runSearch = useCallback(async ({ params, page, limit }: HomeSearchState) => {
+  const runSearch = useCallback(async ({ params, page, perPage }: HomeSearchState) => {
     setLoading(true);
     try {
-      const res = await searchEmployees({ ...params, page, perPage: limit });
+      const res = await searchEmployees({ ...params, page, perPage });
       setResults(res.results);
       setTotalCount(res.totalCount);
     } catch {
@@ -115,9 +119,9 @@ function TopPageContent() {
         totalCount={totalCount}
         loading={loading}
         page={search.page}
-        limit={search.limit}
+        perPage={search.perPage}
         onPageChange={(page) => navigate({ ...search, page })}
-        onLimitChange={(limit) => navigate({ ...search, limit, page: 1 })}
+        onPerPageChange={(perPage) => navigate({ ...search, perPage, page: 1 })}
       />
     </div>
   );

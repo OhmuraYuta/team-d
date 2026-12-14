@@ -268,17 +268,20 @@ describe("管理者社員登録・更新API (experiences / projects)", () => {
 });
 
 describe("検索フォーム URL 変換ヘルパー (search-form)", () => {
-  it("limit 未指定時はデフォルト20件となり、20件のときは URL クエリから省略される", () => {
+  it("perPage 未指定時はデフォルト20件となり、20件のときは URL クエリから省略される", () => {
     expect(readHomeSearch(new URLSearchParams())).toEqual({
       params: {},
       page: 1,
-      limit: 20,
+      perPage: 20,
     });
-    expect(readHomeSearch(new URLSearchParams("limit=999")).limit).toBe(20);
+    expect(readHomeSearch(new URLSearchParams("perPage=999")).perPage).toBe(20);
+    expect(readHomeSearch(new URLSearchParams("limit=50")).perPage).toBe(20);
+    expect(readHomeSearch(new URLSearchParams("page=10000")).page).toBe(10000);
+    expect(readHomeSearch(new URLSearchParams("page=10001")).page).toBe(1);
 
-    expect(writeHomeSearch({ params: {}, page: 1, limit: 20 })).toBe("");
-    expect(writeHomeSearch({ params: {}, page: 1, limit: 50 })).toBe("limit=50");
-    expect(readHomeSearch(new URLSearchParams("limit=50")).limit).toBe(50);
+    expect(writeHomeSearch({ params: {}, page: 1, perPage: 20 })).toBe("");
+    expect(writeHomeSearch({ params: {}, page: 1, perPage: 50 })).toBe("perPage=50");
+    expect(readHomeSearch(new URLSearchParams("perPage=50")).perPage).toBe(50);
   });
 
   it("複数選択配列 (skill / credential / experience / project) をURLクエリと相互変換できる", () => {
@@ -290,13 +293,13 @@ describe("検索フォーム URL 変換ヘルパー (search-form)", () => {
     const qs = writeHomeSearch({
       params: { lastName: "大村", skill: [s1, s2], experience: [e1], project: [p1] },
       page: 2,
-      limit: 20,
+      perPage: 20,
     });
     const parsed = readHomeSearch(new URLSearchParams(qs));
     expect(parsed).toEqual({
       params: { lastName: "大村", skill: [s1, s2], experience: [e1], project: [p1] },
       page: 2,
-      limit: 20,
+      perPage: 20,
     });
 
     const form = toSearchForm(parsed.params);
