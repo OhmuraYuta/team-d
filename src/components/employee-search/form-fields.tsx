@@ -105,6 +105,8 @@ export interface SearchMultiSelectProps {
   controlClassName?: string;
   labelClassName?: string;
   gapClassName?: string;
+  /** 選択件数表示の末尾テキスト（検索画面では「（AND検索）」、登録フォームでは空文字など） */
+  selectionSummarySuffix?: string;
 }
 
 /**
@@ -122,6 +124,7 @@ export function SearchMultiSelect({
   controlClassName = "text-[10px]",
   labelClassName = "text-xs",
   gapClassName = "gap-2.5",
+  selectionSummarySuffix = "（AND検索）",
 }: SearchMultiSelectProps) {
   const [inputValue, setInputValue] = useState("");
 
@@ -184,8 +187,13 @@ export function SearchMultiSelect({
       </div>
 
       <Combobox.Portal>
-        <Combobox.Positioner side="bottom" align="start" sideOffset={4} className="z-50 outline-none">
-          <Combobox.Popup className="w-(--anchor-width) min-w-[220px] max-w-[320px] overflow-hidden rounded-lg border border-input bg-card shadow-card">
+        <Combobox.Positioner
+          side="bottom"
+          align="start"
+          sideOffset={4}
+          className="z-50 outline-none"
+        >
+          <Combobox.Popup className="w-(--anchor-width) max-w-[320px] min-w-[220px] overflow-hidden rounded-lg border border-input bg-card shadow-card">
             <div className="border-b border-border p-2">
               <Combobox.Input
                 placeholder={searchPlaceholder}
@@ -194,7 +202,9 @@ export function SearchMultiSelect({
               />
               {values.length > 0 && (
                 <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span>{values.length}件選択中（AND検索）</span>
+                  <span>
+                    {values.length}件選択中{selectionSummarySuffix}
+                  </span>
                   <button
                     type="button"
                     onClick={() => onChange([])}
@@ -226,11 +236,7 @@ export function SearchMultiSelect({
                         viewBox="0 0 12 12"
                         className="size-2.5 fill-none stroke-current stroke-2"
                       >
-                        <path
-                          d="M2 6.5 4.5 9 10 3"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
+                        <path d="M2 6.5 4.5 9 10 3" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </Combobox.ItemIndicator>
                   </span>

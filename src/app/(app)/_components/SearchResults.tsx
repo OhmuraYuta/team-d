@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useAuth } from "@/lib/auth-context";
 import type { EmployeeSummary } from "@/lib/types";
 import { LoadingOverlay } from "@/components/ui";
 import { LIMIT_OPTIONS, Pagination, SkillTags } from "@/components/employee-search";
@@ -31,6 +32,8 @@ export function SearchResults({
   onPageChange,
   onLimitChange,
 }: SearchResultsProps) {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const totalPages = Math.max(1, Math.ceil(totalCount / limit));
 
   // 実APIが page / limit を無視して全件返す場合に備え、クライアント側でも切り出す
@@ -61,6 +64,14 @@ export function SearchResults({
         <div className="hidden lg:block">
           <Pagination page={page} totalPages={totalPages} onChange={onPageChange} compact />
         </div>
+        {isAdmin && (
+          <Link
+            href="/employees/new"
+            className="inline-flex h-[34px] min-w-[100px] items-center justify-center rounded-[5px] border border-input bg-primary px-3 text-sm font-bold whitespace-nowrap text-primary-foreground transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            新規追加
+          </Link>
+        )}
       </div>
 
       {loading ? (

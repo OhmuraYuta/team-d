@@ -104,6 +104,12 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  // 管理者専用画面への一般社員アクセスはトップ画面へリダイレクトする（AI_SPECIFICATION.md 6.1）
+  if (pathname === "/employees/new" && verifiedUser.role !== "ADMIN") {
+    const response = NextResponse.redirect(new URL("/", request.url));
+    return refreshSlidingSessionIfNeeded(response, verifiedUser);
+  }
+
   const response = NextResponse.next();
   return refreshSlidingSessionIfNeeded(response, verifiedUser);
 }
