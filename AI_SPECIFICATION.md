@@ -350,6 +350,8 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   ```
 - ※ `skills` / `credentials` / `experiences` はそれぞれのマスタ名称配列（`string[]`、`ORDER BY name`）で返却する。
 - ※ `projects` は参画プロジェクト一覧（`{ name, startDate, endDate }[]`、`startDate` / `endDate` は `YYYY-MM-DD` または `null`、`ORDER BY start_date DESC NULLS LAST, name, id`）で返却する。
+- **Response (400)**: `:id` に有効な UUIDv7 以外の値が指定された場合。
+- **Response (404)**: 指定された社員が存在しない場合。
 
 #### `PATCH /employees/me/profile`
 - **概要**: ログイン中の社員自身のプロフィール（自己PR・趣味情報）の部分更新。更新対象は常にJWTペイロードの `id`（ログインユーザー自身）に固定する。
@@ -393,7 +395,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 ### 4.3 ありがとうメッセージ
 
 #### `POST /messages`
-- **概要**: メッセージ送信。
+- **概要**: メッセージ送信。送信者（`sender_id`）はログイン中のユーザー（JWTの `id`）に固定する。
 - **Request Body**:
   ```json
   {
@@ -401,10 +403,16 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
     "content": "プロジェクトのサポートありがとうございました！助かりました。"
   }
   ```
+  - `receiverId`（必須、UUIDv7）: 送信先社員の ID。ログインユーザー自身（`receiverId === senderId`）への送信は禁止とする。
+  - `content`（必須、文字列、`trim()` 後 1〜500 文字）: メッセージ本文。
 - **Response (201)**:
   ```json
   { "success": true, "messageId": "01907d73-12ab-7cde-8901-abcdef012345" }
   ```
+- **Response (400)**: JSON 形式不正、`receiverId` が有効な UUIDv7 でない、自分自身への送信、`content` が空文字・型不正・500 文字超過の場合。
+- **Response (401)**: 未認証・トークン不正/期限切れ・削除済みアカウントの場合。
+- **Response (403)**: トークン発行後にアカウントがロックされていた場合（`error: "ACCOUNT_LOCKED"`）。
+- **Response (404)**: 指定された送信先の社員が存在しない場合。
 
 #### `GET /messages/latest`
 - **概要**: トップページ用の最新メッセージ5件の取得。
@@ -429,14 +437,15 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 
 #### `POST /admin/employees` (新規登録) / `PUT /admin/employees/:id` (更新) / `DELETE /admin/employees/:id` (削除)
 - **概要**: 人事部（管理者）による社員情報の制御（リクエスト・レスポンスの詳細は `docs/openapi.yaml` に準拠）。
+  - パスパラメータ `:id` および各マスタ ID（`departmentId` / `locationId` / `positionId` / `seatId`）は UUIDv7 形式とする（`null` / 省略可の項目を除き、UUIDv7 形式不正は `400 Bad Request`）。
   - `skills` / `credentials` / `experiences` は各マスタの `id`（UUIDv7）配列（`string[]`）で指定する。
   - `projects` は `{ projectId, startDate?, endDate? }[]`（`projectId` は `projects.id` の UUIDv7、`startDate` / `endDate` は `YYYY-MM-DD` または `null` / 省略可。両方指定時は `startDate <= endDate`、同一社員に対する `projectId` の重複指定は不可）で指定する。
 
 #### `POST /admin/users/:id/unlock`
-- **概要**: 指定した社員のアカウントロックを解除する。失敗回数を0にリセット。
+- **概要**: 指定した社員のアカウントロックを解除する。失敗回数を0にリセット。`:id` は UUIDv7 形式とし、形式不正は `400 Bad Request`、該当社員なしは `404 Not Found` を返却する。
 
 #### `PUT /admin/settings/max-failed-attempts`
-- **概要**: ログイン失敗許容回数の変更設定。
+- **概要**: ログイン失敗許容回数の変更設定。リクエストボディは `{ "maxFailedAttempts": <1以上の整数> }`（詳細は `docs/openapi.yaml` に準拠）。
 
 #### `POST /admin/masters/:type` (新規登録) / `PUT /admin/masters/:type/:id` (名称更新) / `DELETE /admin/masters/:type/:id` (削除)
 - **概要**: 管理者によるマスタデータ（部署・拠点・役職・スキル・資格・業務経験・過去プロジェクト）の登録・名称変更・削除を行う。
@@ -589,7 +598,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 - **要素**:
   - 社員の基本情報、顔写真、スキル/資格タグ、業務経験一覧、過去プロジェクト（参画期間付き）の表示、自己PR、趣味情報。
   - **プロフィール編集（自身の詳細画面のみ）**: ログイン中の社員自身の詳細画面を表示している場合、自己PRおよび趣味情報を編集・保存（`PATCH /employees/me/profile`）できるUIを提供。
-  - **「ありがとうを伝える」送信フォーム**: この画面から直接その社員に対してメッセージを送信できるテキストエリアを設置。
+  - **「ありがとうを伝える」送信フォーム**: この画面から直接その社員に対してメッセージを送信できるテキストエリアを設置（自分自身には送信不可、最大500文字）。
   - **「座席を確認する」ボタン**: クリックすると、その社員の座席が強調されたフロアマップ画面へ遷移。
 
 ### 5.4 フロアマップ画面
@@ -615,7 +624,11 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 - **認証方式**: 認証トークンには **JWT (JSON Web Token)** を使用します。
   - ログイン成功時、サーバー側でJWT署名を作成し、クライアントへ **HttpOnly, Secure (本番環境のみ), SameSite=Lax** なクッキー（例: `token`）として返却・保持させます。
   - JWTのペイロードには、ユーザー識別用の `id` (UUIDv7)、`login_id`、および権限管理用の `role` を含めます。パスワードなどの機密情報は含めないでください。
-  - すべての保護されたAPIリクエストおよび画面遷移時に、Next.jsのミドルウェア (`middleware.ts`) 等でこのCookieのJWTを検証し、未認証や権限不足（管理者機能に一般社員がアクセスするなど）の場合は適切なエラー（401 Unauthorized / 403 Forbidden）またはリダイレクト処理を行います。なお、公開エンドポイント（`POST /api/v1/auth/login`、`POST /api/v1/auth/logout`）は未認証でもアクセス可能とします。
+  - すべての保護されたAPIリクエストおよび画面遷移時に、Next.js のミドルウェア（Next.js 16 仕様では `proxy.ts`）でこの Cookie の JWT を検証するとともに、DB（`employees` テーブル）上のアカウント状態（レコード存在・`is_locked`・最新 `role`）を照合し、認証・認可を一元管理します。
+    - 未認証・トークン不正/期限切れ・トークン発行後の社員削除時は、API には `401 Unauthorized`、画面遷移には `/login` へのリダイレクトを返し、`token` Cookie を削除します。
+    - トークン発行後にアカウントがロック（`is_locked = TRUE`）されていた場合は、API には `403 Forbidden`（`error: "ACCOUNT_LOCKED"`）、画面遷移には `/login` へのリダイレクトを返し、`token` Cookie を削除します。
+    - 管理者機能（`/api/v1/admin/*` および `/admin`・`/employees/new` 等の管理者専用画面）に `ADMIN` 以外のロールでアクセスした場合は、API には `403 Forbidden`（`error: "FORBIDDEN"`）、画面遷移にはトップ画面（`/`）へのリダイレクトを行います。
+    - なお、公開エンドポイント（`POST /api/v1/auth/login`、`POST /api/v1/auth/logout`）およびログイン画面（`/login`）は未認証でもアクセス可能とします。
 - **セッション持続時間 (タイムアウト30分)**:
   - JWTの有効期限は発行から30分とします。最後のアクティブ操作から30分経過した場合は自動的にログアウト（Cookieを削除・失効）させます。
   - アクティブ操作（APIリクエスト等）が行われた際、JWTの残り有効期限が一定未満（例: 残り15分未満）であれば、有効期限を30分に更新した新しいJWTをCookieに再設定するスライディングセッションの仕組みを取り入れること。

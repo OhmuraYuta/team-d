@@ -578,8 +578,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EmployeeDetail'
+        '400':
+          description: 社員IDが有効なUUIDv7形式でない場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: 指定された社員が見つからない場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /employees/me/profile:
     patch:
@@ -641,7 +657,7 @@ paths:
   /messages:
     post:
       summary: ありがとうメッセージの送信
-      description: 特定の社員に対してありがとうメッセージを送信します。
+      description: 特定の社員に対してありがとうメッセージを送信します。自分自身への送信は不可、本文は前後空白trim後1〜500文字です。
       tags:
         - Messages
       security:
@@ -660,9 +676,13 @@ paths:
                 receiverId:
                   type: string
                   format: uuid
+                  description: 送信先社員ID (UUIDv7、自分自身は指定不可)
                   example: 01907d72-f12a-7abc-bcde-1234567890ab
                 content:
                   type: string
+                  minLength: 1
+                  maxLength: 500
+                  description: メッセージ本文 (前後空白trim後1〜500文字)
                   example: プロジェクトのサポートありがとうございました！助かりました。
       responses:
         '201':
@@ -679,6 +699,30 @@ paths:
                     type: string
                     format: uuid
                     example: 01907d73-12ab-7cde-8901-abcdef012345
+        '400':
+          description: バリデーションエラー (UUIDv7形式不正・自分宛て送信・本文未入力・500文字超過など)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: アカウントロック状態
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 送信先の社員が見つからない場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
                     
   /messages/latest:
     get:
@@ -806,6 +850,7 @@ paths:
           schema:
             type: string
             format: uuid
+          description: 社員ID (UUIDv7)
       requestBody:
         required: true
         content:
@@ -815,6 +860,36 @@ paths:
       responses:
         '200':
           description: 更新成功
+        '400':
+          description: バリデーションエラー (UUIDv7形式不正など)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 権限不足 (管理者以外) またはアカウントロック
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 指定された社員が見つからない場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: メールアドレスまたは座席の重複
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     delete:
       summary: 社員情報の削除 (管理者機能)
       description: 指定された社員および関連するありがとうメッセージ・中間テーブルを削除します。ログイン中の自身のアカウントは削除できません。
@@ -874,9 +949,34 @@ paths:
           schema:
             type: string
             format: uuid
+          description: 社員ID (UUIDv7)
       responses:
         '200':
           description: ロック解除成功
+        '400':
+          description: 社員IDが有効なUUIDv7形式でない場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未認証
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 権限不足 (管理者以外) またはアカウントロック
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 指定された社員が見つからない場合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           
   /admin/settings/max-failed-attempts:
     put:
