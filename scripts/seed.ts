@@ -3,22 +3,12 @@ import bcrypt from "bcryptjs";
 import { uuidv7 } from "uuidv7";
 
 type DepartmentName =
-  | "技術開発部"
-  | "営業部"
-  | "人事部"
-  | "製造部"
-  | "品質保証部"
-  | "情報システム部";
+  "技術開発部" | "営業部" | "人事部" | "製造部" | "品質保証部" | "情報システム部";
 
 type LocationName = "本社" | "技術センター" | "大阪支社";
 
 type PositionName =
-  | "部長"
-  | "マネージャー"
-  | "チーフエンジニア"
-  | "主任"
-  | "エンジニア"
-  | "一般社員";
+  "部長" | "マネージャー" | "チーフエンジニア" | "主任" | "エンジニア" | "一般社員";
 
 type SkillName =
   | "React"
@@ -371,8 +361,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "マネージャー",
     seatKey: "本社:1F:A-02",
-    selfPR:
-      "社内インフラのクラウド移行とセキュリティガバナンス強化を推進しています。",
+    selfPR: "社内インフラのクラウド移行とセキュリティガバナンス強化を推進しています。",
     hobbyInfo: "ランニング、コーヒー焙煎",
     failedAttempts: 0,
     isLocked: false,
@@ -406,8 +395,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "部長",
     seatKey: "技術センター:3F:A-14",
-    selfPR:
-      "次世代精密加工機の制御アーキテクチャ統括を担当。産学連携の共同研究も推進しています。",
+    selfPR: "次世代精密加工機の制御アーキテクチャ統括を担当。産学連携の共同研究も推進しています。",
     hobbyInfo: "ゴルフ、将棋",
     failedAttempts: 0,
     isLocked: false,
@@ -439,8 +427,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "エンジニア",
     seatKey: "技術センター:3F:A-15",
-    selfPR:
-      "センサーデータの解析と予知保全アルゴリズムの開発を行っています。",
+    selfPR: "センサーデータの解析と予知保全アルゴリズムの開発を行っています。",
     hobbyInfo: "ピアノ、カフェ巡り",
     failedAttempts: 0,
     isLocked: false,
@@ -466,8 +453,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "主任",
     seatKey: "技術センター:3F:B-01",
-    selfPR:
-      "高精度モーターのリアルタイム制御ファームウェア開発が専門です。",
+    selfPR: "高精度モーターのリアルタイム制御ファームウェア開発が専門です。",
     hobbyInfo: "ロードバイク、電子工作",
     failedAttempts: 0,
     isLocked: false,
@@ -493,8 +479,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "エンジニア",
     seatKey: "技術センター:3F:B-02",
-    selfPR:
-      "UI/UX設計とReactを使った操作パネルのフロントエンド開発を担当しています。",
+    selfPR: "UI/UX設計とReactを使った操作パネルのフロントエンド開発を担当しています。",
     hobbyInfo: "イラスト制作、映画鑑賞",
     failedAttempts: 0,
     isLocked: false,
@@ -526,8 +511,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "エンジニア",
     seatKey: "技術センター:3F:B-03",
-    selfPR:
-      "3D CADを用いた精密機構設計と構造解析を担当しています。",
+    selfPR: "3D CADを用いた精密機構設計と構造解析を担当しています。",
     hobbyInfo: "プラモデル制作、ドライブ",
     failedAttempts: 0,
     isLocked: false,
@@ -553,8 +537,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "チーフエンジニア",
     seatKey: "技術センター:3F:C-01",
-    selfPR:
-      "クラウド連携IoTプラットフォームの設計・運用をリードしています。",
+    selfPR: "クラウド連携IoTプラットフォームの設計・運用をリードしています。",
     hobbyInfo: "ボルダリング、ボードゲーム",
     failedAttempts: 0,
     isLocked: false,
@@ -586,8 +569,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "一般社員",
     seatKey: "技術センター:3F:D-01",
-    selfPR:
-      "Pythonでのテスト自動化とシミュレーションツール開発に取り組んでいます。",
+    selfPR: "Pythonでのテスト自動化とシミュレーションツール開発に取り組んでいます。",
     hobbyInfo: "サッカー観戦、サウナ",
     failedAttempts: 0,
     isLocked: false,
@@ -613,8 +595,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "マネージャー",
     seatKey: "技術センター:4F:A-01",
-    selfPR:
-      "ソフトウェア開発チームのピープルマネジメントとアジャイル開発推進を担当しています。",
+    selfPR: "ソフトウェア開発チームのピープルマネジメントとアジャイル開発推進を担当しています。",
     hobbyInfo: "料理、海外ドラマ鑑賞",
     failedAttempts: 0,
     isLocked: false,
@@ -646,8 +627,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "エンジニア",
     seatKey: "技術センター:4F:A-02",
-    selfPR:
-      "高速画像処理による外観検査アルゴリズムの研究開発を行っています。",
+    selfPR: "高速画像処理による外観検査アルゴリズムの研究開発を行っています。",
     hobbyInfo: "カメラ、天体観測",
     failedAttempts: 0,
     isLocked: false,
@@ -673,8 +653,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "エンジニア",
     seatKey: "技術センター:4F:A-03",
-    selfPR:
-      "PostgreSQLのパフォーマンスチューニングとAPI設計を得意としています。",
+    selfPR: "PostgreSQLのパフォーマンスチューニングとAPI設計を得意としています。",
     hobbyInfo: "パン作り、読書",
     failedAttempts: 0,
     isLocked: false,
@@ -702,8 +681,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "部長",
     seatKey: "技術センター:4F:B-01",
-    selfPR:
-      "ISO9001品質マネジメントシステムの運用統括と品質改善活動を推進しています。",
+    selfPR: "ISO9001品質マネジメントシステムの運用統括と品質改善活動を推進しています。",
     hobbyInfo: "園芸、歴史小説",
     failedAttempts: 0,
     isLocked: false,
@@ -729,8 +707,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "主任",
     seatKey: "技術センター:4F:B-02",
-    selfPR:
-      "精密部品の三次元測定と統計的品質管理（SPC）による不良率低減を担当しています。",
+    selfPR: "精密部品の三次元測定と統計的品質管理（SPC）による不良率低減を担当しています。",
     hobbyInfo: "テニス、スイーツ巡り",
     failedAttempts: 0,
     isLocked: false,
@@ -756,8 +733,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "エンジニア",
     seatKey: "技術センター:4F:B-03",
-    selfPR:
-      "出荷前総合試験の自動化と環境耐久試験の設計を行っています。",
+    selfPR: "出荷前総合試験の自動化と環境耐久試験の設計を行っています。",
     hobbyInfo: "フットサル、音楽フェス",
     failedAttempts: 0,
     isLocked: false,
@@ -783,8 +759,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "一般社員",
     seatKey: "技術センター:4F:C-01",
-    selfPR:
-      "サプライヤー品質監査と受入検査基準の整備を担当しています。",
+    selfPR: "サプライヤー品質監査と受入検査基準の整備を担当しています。",
     hobbyInfo: "旅行、温泉巡り",
     failedAttempts: 0,
     isLocked: false,
@@ -812,8 +787,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "部長",
     seatKey: "技術センター:4F:D-01",
-    selfPR:
-      "精密加工ラインの自動化と省人化を推進し、高効率なモノづくりを実現しています。",
+    selfPR: "精密加工ラインの自動化と省人化を推進し、高効率なモノづくりを実現しています。",
     hobbyInfo: "釣り、DIY",
     failedAttempts: 0,
     isLocked: false,
@@ -839,8 +813,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "主任",
     seatKey: "技術センター:4F:D-02",
-    selfPR:
-      "5軸マシニングセンタの加工条件最適化と治具設計を担当しています。",
+    selfPR: "5軸マシニングセンタの加工条件最適化と治具設計を担当しています。",
     hobbyInfo: "バイクツーリング、ラーメン食べ歩き",
     failedAttempts: 0,
     isLocked: false,
@@ -866,8 +839,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "一般社員",
     seatKey: "本社:2F:A-01",
-    selfPR:
-      "生産計画の立案と部品調達リードタイムの短縮に取り組んでいます。",
+    selfPR: "生産計画の立案と部品調達リードタイムの短縮に取り組んでいます。",
     hobbyInfo: "バドミントン、映画鑑賞",
     failedAttempts: 0,
     isLocked: false,
@@ -893,8 +865,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "マネージャー",
     seatKey: "本社:2F:A-02",
-    selfPR:
-      "国内外工場の生産性指標（OEE）改善とスマート工場化を推進しています。",
+    selfPR: "国内外工場の生産性指標（OEE）改善とスマート工場化を推進しています。",
     hobbyInfo: "マラソン、登山",
     failedAttempts: 0,
     isLocked: false,
@@ -920,8 +891,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "一般社員",
     seatKey: "本社:2F:A-03",
-    selfPR:
-      "製造現場の安全衛生管理と作業標準書のデジタル化を担当しています。",
+    selfPR: "製造現場の安全衛生管理と作業標準書のデジタル化を担当しています。",
     hobbyInfo: "キャンプ、ギター",
     failedAttempts: 0,
     isLocked: false,
@@ -947,8 +917,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "大阪支社",
     position: "主任",
     seatKey: "大阪支社:1F:A-01",
-    selfPR:
-      "関西エリアの協力工場との生産調整および技術指導を担当しています。",
+    selfPR: "関西エリアの協力工場との生産調整および技術指導を担当しています。",
     hobbyInfo: "ダンス、食べ歩き",
     failedAttempts: 0,
     isLocked: false,
@@ -974,8 +943,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "大阪支社",
     position: "一般社員",
     seatKey: "大阪支社:1F:A-02",
-    selfPR:
-      "試作品組立と製造ラインの立ち上げ支援を行っています。",
+    selfPR: "試作品組立と製造ラインの立ち上げ支援を行っています。",
     hobbyInfo: "野球観戦、筋トレ",
     failedAttempts: 0,
     isLocked: false,
@@ -1030,8 +998,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "主任",
     seatKey: "本社:1F:B-02",
-    selfPR:
-      "半導体製造装置メーカー向けのソリューション提案営業を担当しています。",
+    selfPR: "半導体製造装置メーカー向けのソリューション提案営業を担当しています。",
     hobbyInfo: "ヨガ、英会話",
     failedAttempts: 0,
     isLocked: false,
@@ -1090,8 +1057,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "マネージャー",
     seatKey: "本社:1F:C-01",
-    selfPR:
-      "インサイドセールスとCRM活用による営業プロセス高度化を推進しています。",
+    selfPR: "インサイドセールスとCRM活用による営業プロセス高度化を推進しています。",
     hobbyInfo: "読書、クラシック音楽",
     failedAttempts: 0,
     isLocked: false,
@@ -1117,8 +1083,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "一般社員",
     seatKey: "本社:1F:D-01",
-    selfPR:
-      "既存顧客向けの保守契約更新とアップセル提案を行っています。",
+    selfPR: "既存顧客向けの保守契約更新とアップセル提案を行っています。",
     hobbyInfo: "サウナ、野球",
     failedAttempts: 0,
     isLocked: false,
@@ -1171,8 +1136,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "大阪支社",
     position: "主任",
     seatKey: "大阪支社:1F:B-02",
-    selfPR:
-      "技術知識を活かしたプリセールス・技術営業を担当しています。",
+    selfPR: "技術知識を活かしたプリセールス・技術営業を担当しています。",
     hobbyInfo: "サイクリング、コーヒー",
     failedAttempts: 0,
     isLocked: false,
@@ -1198,8 +1162,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "大阪支社",
     position: "一般社員",
     seatKey: "大阪支社:1F:B-03",
-    selfPR:
-      "展示会運営やウェビナー企画を通じたリード獲得を担当しています。",
+    selfPR: "展示会運営やウェビナー企画を通じたリード獲得を担当しています。",
     hobbyInfo: "写真、カフェ巡り",
     failedAttempts: 0,
     isLocked: false,
@@ -1225,8 +1188,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "大阪支社",
     position: "一般社員",
     seatKey: "大阪支社:1F:C-01",
-    selfPR:
-      "中部・関西エリアの代理店パートナーとの協業営業を担当しています。",
+    selfPR: "中部・関西エリアの代理店パートナーとの協業営業を担当しています。",
     hobbyInfo: "サッカー、ゲーム",
     failedAttempts: 0,
     isLocked: false,
@@ -1254,8 +1216,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "マネージャー",
     seatKey: "本社:1F:C-02",
-    selfPR:
-      "労務管理と働き方改革の推進を担当しています。安心感のある相談窓口を目指しています。",
+    selfPR: "労務管理と働き方改革の推進を担当しています。安心感のある相談窓口を目指しています。",
     hobbyInfo: "茶道、読書",
     failedAttempts: 0,
     isLocked: false,
@@ -1281,8 +1242,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "主任",
     seatKey: "本社:1F:D-02",
-    selfPR:
-      "新卒・中途エンジニア採用の企画とリクルーティングを担当しています。",
+    selfPR: "新卒・中途エンジニア採用の企画とリクルーティングを担当しています。",
     hobbyInfo: "ランニング、映画鑑賞",
     failedAttempts: 0,
     isLocked: false,
@@ -1308,8 +1268,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "一般社員",
     seatKey: "本社:2F:B-01",
-    selfPR:
-      "社内研修プログラムの企画運営と資格取得支援制度を担当しています。",
+    selfPR: "社内研修プログラムの企画運営と資格取得支援制度を担当しています。",
     hobbyInfo: "お菓子作り、ヨガ",
     failedAttempts: 0,
     isLocked: false,
@@ -1335,8 +1294,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "大阪支社",
     position: "一般社員",
     seatKey: "大阪支社:1F:C-02",
-    selfPR:
-      "大阪支社の総務・労務手続きおよびオンボーディング支援を担当しています。",
+    selfPR: "大阪支社の総務・労務手続きおよびオンボーディング支援を担当しています。",
     hobbyInfo: "ライブ鑑賞、旅行",
     failedAttempts: 0,
     isLocked: false,
@@ -1364,8 +1322,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "チーフエンジニア",
     seatKey: "本社:2F:B-02",
-    selfPR:
-      "社内Webアプリのアーキテクチャ設計とDevOps環境整備を担当しています。",
+    selfPR: "社内Webアプリのアーキテクチャ設計とDevOps環境整備を担当しています。",
     hobbyInfo: "自作PC、キャンプ",
     failedAttempts: 0,
     isLocked: false,
@@ -1397,8 +1354,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "エンジニア",
     seatKey: "本社:2F:B-03",
-    selfPR:
-      "AWSインフラのコード化（IaC）と監視運用自動化を担当しています。",
+    selfPR: "AWSインフラのコード化（IaC）と監視運用自動化を担当しています。",
     hobbyInfo: "猫カフェ巡り、読書",
     failedAttempts: 0,
     isLocked: false,
@@ -1424,8 +1380,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "主任",
     seatKey: "本社:2F:C-01",
-    selfPR:
-      "データウェアハウス構築とBIツールによる経営データ可視化を推進しています。",
+    selfPR: "データウェアハウス構築とBIツールによる経営データ可視化を推進しています。",
     hobbyInfo: "将棋、料理",
     failedAttempts: 0,
     isLocked: false,
@@ -1451,8 +1406,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "一般社員",
     seatKey: "本社:2F:D-01",
-    selfPR:
-      "社内ヘルプデスクの自動化とSaaSアカウント管理効率化に取り組んでいます。",
+    selfPR: "社内ヘルプデスクの自動化とSaaSアカウント管理効率化に取り組んでいます。",
     hobbyInfo: "ゲーム、アニメ鑑賞",
     failedAttempts: 0,
     isLocked: false,
@@ -1478,8 +1432,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "エンジニア",
     seatKey: "技術センター:3F:C-02",
-    selfPR:
-      "技術センター内の高速研究ネットワークと開発用検証クラスタを管理しています。",
+    selfPR: "技術センター内の高速研究ネットワークと開発用検証クラスタを管理しています。",
     hobbyInfo: "自転車、DIY",
     failedAttempts: 0,
     isLocked: false,
@@ -1505,8 +1458,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "大阪支社",
     position: "エンジニア",
     seatKey: "大阪支社:1F:D-01",
-    selfPR:
-      "顧客先での品質トラブル解析と再発防止策の水平展開を担当しています。",
+    selfPR: "顧客先での品質トラブル解析と再発防止策の水平展開を担当しています。",
     hobbyInfo: "水泳、映画鑑賞",
     failedAttempts: 0,
     isLocked: false,
@@ -1532,8 +1484,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "大阪支社",
     position: "エンジニア",
     seatKey: "大阪支社:1F:D-02",
-    selfPR:
-      "関西顧客向けのカスタム制御ソフト開発と現地立ち上げ支援を担当しています。",
+    selfPR: "関西顧客向けのカスタム制御ソフト開発と現地立ち上げ支援を担当しています。",
     hobbyInfo: "サーフィン、ギター",
     failedAttempts: 0,
     isLocked: false,
@@ -1588,8 +1539,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "エンジニア",
     seatKey: null,
-    selfPR:
-      "フルリモート中心で社内フロントエンド共通コンポーネントの整備を担当しています。",
+    selfPR: "フルリモート中心で社内フロントエンド共通コンポーネントの整備を担当しています。",
     hobbyInfo: "手芸、音楽鑑賞",
     failedAttempts: 2,
     isLocked: false,
@@ -1615,8 +1565,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "技術センター",
     position: "一般社員",
     seatKey: null,
-    selfPR:
-      "現場保全チームとして各ラインを巡回し、設備予防保全を担当しています。",
+    selfPR: "現場保全チームとして各ラインを巡回し、設備予防保全を担当しています。",
     hobbyInfo: "釣り、キャンプ",
     failedAttempts: 3,
     isLocked: false,
@@ -1642,8 +1591,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "本社",
     position: "主任",
     seatKey: null,
-    selfPR:
-      "人事制度の企画と福利厚生プログラムの運営を担当しています。",
+    selfPR: "人事制度の企画と福利厚生プログラムの運営を担当しています。",
     hobbyInfo: "読書、観劇",
     failedAttempts: 5,
     isLocked: true,
@@ -1670,8 +1618,7 @@ const EMPLOYEES: EmployeeSeed[] = [
     location: "大阪支社",
     position: "一般社員",
     seatKey: null,
-    selfPR:
-      "新規開拓営業と顧客向け製品デモの調整を担当しています。",
+    selfPR: "新規開拓営業と顧客向け製品デモの調整を担当しています。",
     hobbyInfo: "フットサル、ドライブ",
     failedAttempts: 5,
     isLocked: true,
@@ -1693,43 +1640,50 @@ const THANK_YOU_MESSAGES: MessageSeed[] = [
   {
     senderLoginId: "EMP001",
     receiverLoginId: "EMP002",
-    content: "新製品制御システムのAPI検証サポートありがとうございました！おかげで予定通りリリースできました。",
+    content:
+      "新製品制御システムのAPI検証サポートありがとうございました！おかげで予定通りリリースできました。",
     hoursAgo: 1,
   },
   {
     senderLoginId: "EMP027",
     receiverLoginId: "EMP007",
-    content: "お客様向けの技術説明資料を迅速に作成いただき助かりました！次回提案もよろしくお願いします。",
+    content:
+      "お客様向けの技術説明資料を迅速に作成いただき助かりました！次回提案もよろしくお願いします。",
     hoursAgo: 3,
   },
   {
     senderLoginId: "EMP003",
     receiverLoginId: "EMP039",
-    content: "社員情報活用システムの認証仕様レビューありがとうございました。とても分かりやすかったです！",
+    content:
+      "社員情報活用システムの認証仕様レビューありがとうございました。とても分かりやすかったです！",
     hoursAgo: 6,
   },
   {
     senderLoginId: "EMP016",
     receiverLoginId: "EMP006",
-    content: "検査データのPython集計スクリプトを共有してくださりありがとうございます！作業時間が半分になりました。",
+    content:
+      "検査データのPython集計スクリプトを共有してくださりありがとうございます！作業時間が半分になりました。",
     hoursAgo: 10,
   },
   {
     senderLoginId: "EMP020",
     receiverLoginId: "EMP009",
-    content: "治具のCAD図面を即日修正していただき本当に助かりました。加工ラインも順調に稼働しています！",
+    content:
+      "治具のCAD図面を即日修正していただき本当に助かりました。加工ラインも順調に稼働しています！",
     hoursAgo: 15,
   },
   {
     senderLoginId: "EMP008",
     receiverLoginId: "EMP001",
-    content: "フロントエンドの設計相談に乗っていただきありがとうございました。実装方針がクリアになりました。",
+    content:
+      "フロントエンドの設計相談に乗っていただきありがとうございました。実装方針がクリアになりました。",
     hoursAgo: 24,
   },
   {
     senderLoginId: "EMP031",
     receiverLoginId: "EMP032",
-    content: "大阪のお客様先でのデモ対応ありがとうございました！先方からも高い評価をいただきました。",
+    content:
+      "大阪のお客様先でのデモ対応ありがとうございました！先方からも高い評価をいただきました。",
     hoursAgo: 30,
   },
   {
@@ -1747,7 +1701,8 @@ const THANK_YOU_MESSAGES: MessageSeed[] = [
   {
     senderLoginId: "EMP022",
     receiverLoginId: "EMP010",
-    content: "工場IoTダッシュボードの改修ありがとうございました。現場の稼働状況が一目で把握できます。",
+    content:
+      "工場IoTダッシュボードの改修ありがとうございました。現場の稼働状況が一目で把握できます。",
     hoursAgo: 64,
   },
   {
@@ -1765,7 +1720,8 @@ const THANK_YOU_MESSAGES: MessageSeed[] = [
   {
     senderLoginId: "EMP024",
     receiverLoginId: "EMP044",
-    content: "協力工場の品質チェックに同行いただきありがとうございました。課題整理がスムーズに進みました。",
+    content:
+      "協力工場の品質チェックに同行いただきありがとうございました。課題整理がスムーズに進みました。",
     hoursAgo: 105,
   },
   {
@@ -1789,7 +1745,8 @@ const THANK_YOU_MESSAGES: MessageSeed[] = [
   {
     senderLoginId: "EMP026",
     receiverLoginId: "EMP028",
-    content: "新規顧客向けデモの準備と当日の進行、とても丁寧で良かったです。引き続き頑張りましょう！",
+    content:
+      "新規顧客向けデモの準備と当日の進行、とても丁寧で良かったです。引き続き頑張りましょう！",
     hoursAgo: 192,
   },
   {
@@ -1879,10 +1836,9 @@ async function seed() {
       console.log("Inserting employees...");
       const passAdmin = await bcrypt.hash("SecurePassword123", 10);
       const passEmp = await bcrypt.hash("Password123!", 10);
-      const nowMs = Date.now();
 
       const empIdByLoginId = new Map<string, string>();
-      const empParams: (string | number | boolean | Date | null)[] = [];
+      const empParams: (string | number | boolean | null)[] = [];
       const empValues = EMPLOYEES.map((emp, index) => {
         const id = uuidv7();
         empIdByLoginId.set(emp.loginId, id);
@@ -1890,10 +1846,8 @@ async function seed() {
         if (emp.seatKey && !seatId) {
           throw new Error(`Unknown seatKey: ${emp.seatKey} for ${emp.loginId}`);
         }
-        const lockedAt =
-          emp.isLocked && emp.lockedHoursAgo !== undefined
-            ? new Date(nowMs - emp.lockedHoursAgo * 60 * 60 * 1000)
-            : null;
+        const lockedHoursAgo =
+          emp.isLocked && emp.lockedHoursAgo !== undefined ? emp.lockedHoursAgo : null;
         empParams.push(
           id,
           emp.loginId,
@@ -1910,10 +1864,10 @@ async function seed() {
           emp.hobbyInfo,
           emp.failedAttempts,
           emp.isLocked,
-          lockedAt
+          lockedHoursAgo
         );
         const offset = index * 16;
-        return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}, $${offset + 10}, $${offset + 11}, $${offset + 12}, $${offset + 13}, $${offset + 14}, $${offset + 15}, $${offset + 16})`;
+        return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}, $${offset + 10}, $${offset + 11}, $${offset + 12}, $${offset + 13}, $${offset + 14}, $${offset + 15}, CASE WHEN $${offset + 16}::double precision IS NOT NULL THEN CURRENT_TIMESTAMP - ($${offset + 16}::double precision * INTERVAL '1 hour') ELSE NULL END)`;
       });
 
       await client.query(
@@ -1967,9 +1921,7 @@ async function seed() {
             proj.startDate,
             proj.endDate
           );
-          empProjValues.push(
-            `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4})`
-          );
+          empProjValues.push(`($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4})`);
         }
       }
 
@@ -1999,17 +1951,18 @@ async function seed() {
       }
 
       console.log("Inserting thank-you messages...");
-      const msgParams: (string | Date)[] = [];
+      const msgParams: (string | number)[] = [];
       const msgValues = THANK_YOU_MESSAGES.map((msg, index) => {
         const senderId = empIdByLoginId.get(msg.senderLoginId);
         const receiverId = empIdByLoginId.get(msg.receiverLoginId);
         if (!senderId || !receiverId) {
-          throw new Error(`Invalid message sender/receiver: ${msg.senderLoginId} -> ${msg.receiverLoginId}`);
+          throw new Error(
+            `Invalid message sender/receiver: ${msg.senderLoginId} -> ${msg.receiverLoginId}`
+          );
         }
-        const createdAt = new Date(nowMs - msg.hoursAgo * 60 * 60 * 1000);
-        msgParams.push(uuidv7(), senderId, receiverId, msg.content, createdAt);
+        msgParams.push(uuidv7(), senderId, receiverId, msg.content, msg.hoursAgo);
         const offset = index * 5;
-        return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5})`;
+        return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, CURRENT_TIMESTAMP - ($${offset + 5}::double precision * INTERVAL '1 hour'))`;
       });
       await client.query(
         `INSERT INTO thank_you_messages (id, sender_id, receiver_id, content, created_at) VALUES ${msgValues.join(", ")}`,
@@ -2024,7 +1977,9 @@ async function seed() {
       );
       console.log("Admin user: login_id=EMP001, password=SecurePassword123, role=ADMIN");
       console.log("Other admins: login_id=EMP003 / EMP004, password=Password123!, role=ADMIN");
-      console.log("Employee users: login_id=EMP002, EMP005..EMP050, password=Password123!, role=EMPLOYEE");
+      console.log(
+        "Employee users: login_id=EMP002, EMP005..EMP050, password=Password123!, role=EMPLOYEE"
+      );
       console.log("Locked users: login_id=EMP049, EMP050 (is_locked=TRUE)");
     } catch (error) {
       await client.query("ROLLBACK");
