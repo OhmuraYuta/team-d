@@ -438,6 +438,28 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 #### `PUT /admin/settings/max-failed-attempts`
 - **概要**: ログイン失敗許容回数の変更設定。
 
+#### `POST /admin/masters/:type` (新規登録) / `PUT /admin/masters/:type/:id` (名称更新) / `DELETE /admin/masters/:type/:id` (削除)
+- **概要**: 管理者によるマスタデータ（部署・拠点・役職・スキル・資格・業務経験・過去プロジェクト）の登録・名称変更・削除を行う。
+- **認証・認可**: 必須（`ADMIN` ロールのみ。未認証は `401`、一般社員は `403`）。
+- **パスパラメータ**:
+  - `:type`: `departments` | `locations` | `positions` | `skills` | `credentials` | `experiences` | `projects`（許可リスト外は `404`）。
+  - `:id`: マスタID（UUIDv7。形式不正は `400`、該当データなしは `404`）。
+- **`POST /admin/masters/:type` Request Body**:
+  ```json
+  { "name": "大阪支社" }
+  ```
+  - `name` は必須文字列（`trim()` 後 1〜255文字）。空文字・型不正・文字数超過は `400 Bad Request`。
+  - 同一マスタ内に同名が存在する場合は `409 Conflict`。
+  - アプリケーション側で UUIDv7 を生成して登録し、`201 Created` で `{ "success": true, "item": { "id": "<UUIDv7>", "name": "大阪支社" }, "message": "拠点を登録しました。" }` を返却する。
+- **`PUT /admin/masters/:type/:id` Request Body**:
+  ```json
+  { "name": "関西支社" }
+  ```
+  - `POST` と同様のバリデーション・重複チェック（自身以外の同名重複で `409 Conflict`）を行い、`200 OK` で `{ "success": true, "item": { "id": "<UUIDv7>", "name": "関西支社" }, "message": "拠点を更新しました。" }` を返却する。
+- **`DELETE /admin/masters/:type/:id`**:
+  - 社員または座席（拠点の場合）から参照されているマスタは削除を拒否し、`409 Conflict` を返却する。
+  - 削除成功時は `204 No Content` を返却する。
+
 ---
 
 ### 4.5 マスタ系（部署・拠点・役職・スキル・資格・業務経験・過去プロジェクト）
@@ -583,6 +605,7 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
   - 新規社員登録フォーム（顔写真アップロード機能含む）。
   - 設定変更パネル（ログイン試行可能回数の設定）。
   - **座席管理**: 拠点・フロアごとの座席マスタ（座席番号、フロアマップ上の座標 `x`, `y`）を追加・編集・削除できるインターフェース。
+  - **マスタ管理**: 部署・拠点・役職・スキル・資格・業務経験・過去プロジェクトの各マスタをタブ切替で一覧閲覧・絞り込み検索・新規追加・名称編集・削除できるインターフェース。
 
 ---
 

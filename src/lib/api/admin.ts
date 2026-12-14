@@ -2,9 +2,21 @@
 // 一覧・ロック解除はモックを完全実装。CRUD/設定変更は実APIのパスに沿った薄いラッパで、
 // モック時は成功レスポンスを返す（詳細な永続化は座席管理・社員管理の画面ブランチで拡充）。
 import { uuidv7 } from "uuidv7";
-import type { AdminEmployeeRow, EmployeeInput, SeatInput } from "@/lib/types";
+import type {
+  AdminEmployeeRow,
+  AdminMasterMutationResponse,
+  EmployeeInput,
+  MasterType,
+  SeatInput,
+} from "@/lib/types";
 import { apiFetch, withMock } from "./client";
-import { mockGetAdminEmployees, mockUnlockUser } from "./mock/handlers";
+import {
+  mockCreateMasterItem,
+  mockDeleteMasterItem,
+  mockGetAdminEmployees,
+  mockUnlockUser,
+  mockUpdateMasterItem,
+} from "./mock/handlers";
 
 const NULLABLE_ARRAY_FIELDS = new Set(["skills", "credentials", "experiences", "projects"]);
 
@@ -125,5 +137,48 @@ export async function deleteSeat(id: string): Promise<{ success: boolean }> {
   return withMock(
     () => ({ success: true }),
     () => apiFetch<{ success: boolean }>(`/admin/seats/${id}`, { method: "DELETE" })
+  );
+}
+
+// ---- マスタ管理（部署・拠点・役職・スキル・資格・業務経験・過去プロジェクト） ----
+
+/** POST /admin/masters/:type マスタ新規登録。 */
+export async function createMasterItem(
+  type: MasterType,
+  name: string
+): Promise<AdminMasterMutationResponse> {
+  return withMock(
+    () => mockCreateMasterItem(type, name),
+    () =>
+      apiFetch<AdminMasterMutationResponse>(`/admin/masters/${type}`, {
+        method: "POST",
+        body: JSON.stringify({ name }),
+      })
+  );
+}
+
+/** PUT /admin/masters/:type/:id マスタ名称更新。 */
+export async function updateMasterItem(
+  type: MasterType,
+  id: string,
+  name: string
+): Promise<AdminMasterMutationResponse> {
+  return withMock(
+    () => mockUpdateMasterItem(type, id, name),
+    () =>
+      apiFetch<AdminMasterMutationResponse>(`/admin/masters/${type}/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ name }),
+      })
+  );
+}
+
+/** DELETE /admin/masters/:type/:id マスタ削除。 */
+export async function deleteMasterItem(type: MasterType, id: string): Promise<void> {
+  return withMock(
+    () => mockDeleteMasterItem(type, id),
+    async () => {
+      await apiFetch<null>(`/admin/masters/${type}/${id}`, { method: "DELETE" });
+    }
   );
 }

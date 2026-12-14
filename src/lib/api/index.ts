@@ -12,6 +12,7 @@ export {
   getCredentials,
   getExperiences,
   getProjects,
+  getMasterItems,
   getSeats,
 } from "./masters";
 export {
@@ -24,4 +25,7 @@ export {
   createSeat,
   updateSeat,
   deleteSeat,
+  createMasterItem,
+  updateMasterItem,
+  deleteMasterItem,
 } from "./admin";
