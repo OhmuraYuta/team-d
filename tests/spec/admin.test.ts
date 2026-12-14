@@ -10,7 +10,10 @@ import {
   GET as adminDetailRoute,
   PUT as updateRoute,
 } from "@/app/api/v1/admin/employees/[id]/route";
-import { PUT as settingsRoute } from "@/app/api/v1/admin/settings/max-failed-attempts/route";
+import {
+  GET as getSettingsRoute,
+  PUT as settingsRoute,
+} from "@/app/api/v1/admin/settings/max-failed-attempts/route";
 import { POST as unlockRoute } from "@/app/api/v1/admin/users/[id]/unlock/route";
 import { GET as searchRoute } from "@/app/api/v1/employees/route";
 import { GET as detailRoute } from "@/app/api/v1/employees/[id]/route";
@@ -64,14 +67,19 @@ const remove = (id: string, cookie = adminCookie) =>
   send(deleteRoute, `/api/v1/admin/employees/${id}`, { method: "DELETE", cookie, params: { id } });
 const unlock = (id: string, cookie = adminCookie) =>
   send(unlockRoute, `/api/v1/admin/users/${id}/unlock`, { method: "POST", cookie, params: { id } });
+const getMax = (cookie = adminCookie) =>
+  send(getSettingsRoute, "/api/v1/admin/settings/max-failed-attempts", {
+    method: "GET",
+    cookie,
+  });
 const setMax = (body: unknown, cookie = adminCookie) =>
   send(settingsRoute, "/api/v1/admin/settings/max-failed-attempts", {
     method: "PUT",
     cookie,
     body,
   });
-const detail = (id: string) =>
-  send(detailRoute, `/api/v1/employees/${id}`, { cookie: adminCookie, params: { id } });
+const detail = (id: string, cookie = adminCookie) =>
+  send(detailRoute, `/api/v1/employees/${id}`, { cookie, params: { id } });
 
 const employeeCount = async () =>
   (await pool.query("SELECT count(*)::int AS n FROM employees")).rows[0].n as number;
@@ -84,6 +92,7 @@ describe("[2][6.1] 管理者機能の権限", () => {
     "PUT /admin/employees/:id": (c: string) => update(employeeId, { lastName: "改ざん" }, c),
     "DELETE /admin/employees/:id": (c: string) => remove(employeeId, c),
     "POST /admin/users/:id/unlock": (c: string) => unlock(employeeId, c),
+    "GET /admin/settings/max-failed-attempts": (c: string) => getMax(c),
     "PUT /admin/settings/max-failed-attempts": (c: string) => setMax({ maxFailedAttempts: 1 }, c),
   };
 
@@ -385,6 +394,54 @@ describe("[4.4] POST /admin/users/:id/unlock（ロック解除）", () => {
     await unlock(employeeId);
     for (let i = 0; i < 4; i++) await login("EMP001", "wrong-password");
     expect((await accountState("EMP001"))!.is_locked).toBe(false);
+  });
+
+  it("GET /employees/:id は管理者にはロック状態（isLocked/failedAttempts/lockedAt）を返し、一般社員には返さない", async () => {
+    for (let i = 0; i < 5; i++) await login("EMP001", "wrong-password");
+
+    const adminLockedBody = await (await detail(employeeId, adminCookie)).json();
+    expect(adminLockedBody).toMatchObject({
+      isLocked: true,
+      failedAttempts: 5,
+    });
+    expect(typeof adminLockedBody.lockedAt).toBe("string");
+
+    const otherEmployeeId = await insertEmployee({ loginId: "EMP002", role: "EMPLOYEE" });
+    const otherCookie = await loginAs("EMP002");
+    const employeeViewBody = await (await detail(employeeId, otherCookie)).json();
+    expect(employeeViewBody).not.toHaveProperty("isLocked");
+    expect(employeeViewBody).not.toHaveProperty("failedAttempts");
+    expect(employeeViewBody).not.toHaveProperty("lockedAt");
+    expect(otherEmployeeId).toBeTruthy();
+
+    await unlock(employeeId);
+    const adminUnlockedBody = await (await detail(employeeId, adminCookie)).json();
+    expect(adminUnlockedBody).toMatchObject({
+      isLocked: false,
+      failedAttempts: 0,
+      lockedAt: null,
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe("[4.4] GET /admin/settings/max-failed-attempts（ログイン失敗許容回数取得）", () => {
+  it("初期値 5 を返し、PUT で変更した値も取得できる", async () => {
+    const initialRes = await getMax();
+    expect(initialRes.status).toBe(200);
+    expect(await initialRes.json()).toEqual({ maxFailedAttempts: 5 });
+
+    await setMax({ maxFailedAttempts: 8 });
+    const updatedRes = await getMax();
+    expect(updatedRes.status).toBe(200);
+    expect(await updatedRes.json()).toEqual({ maxFailedAttempts: 8 });
+  });
+
+  it("system_settings に行が存在しない場合はデフォルト値 5 を返す", async () => {
+    await pool.query("DELETE FROM system_settings WHERE key = 'max_failed_attempts'");
+    const res = await getMax();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ maxFailedAttempts: 5 });
   });
 });
 
