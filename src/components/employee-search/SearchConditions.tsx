@@ -117,6 +117,7 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
               <Field label="姓" className={W.s}>
                 <TextInput
                   value={form.lastName}
+                  onEnter={handleSearch}
                   onChange={(v) => update("lastName", v)}
                   placeholder="例) 山田"
                 />
@@ -124,6 +125,7 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
               <Field label="名" className={W.s}>
                 <TextInput
                   value={form.firstName}
+                  onEnter={handleSearch}
                   onChange={(v) => update("firstName", v)}
                   placeholder="例) 太郎"
                 />
@@ -131,6 +133,7 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
               <Field label="社員ID" className={W.s}>
                 <TextInput
                   value={form.employeeId}
+                  onEnter={handleSearch}
                   onChange={(v) => update("employeeId", v)}
                   placeholder="例) E00000"
                 />
@@ -138,6 +141,7 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
               <Field label="部署" className={W.m}>
                 <Select
                   value={form.departmentId}
+                  onEnter={handleSearch}
                   onChange={(v) => update("departmentId", v)}
                   options={departments}
                 />
@@ -145,6 +149,7 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
               <Field label="拠点" className={W.m}>
                 <Select
                   value={form.locationId}
+                  onEnter={handleSearch}
                   onChange={(v) => update("locationId", v)}
                   options={locations}
                 />
@@ -152,6 +157,7 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
               <Field label="役職" className={W.m}>
                 <Select
                   value={form.positionId}
+                  onEnter={handleSearch}
                   onChange={(v) => update("positionId", v)}
                   options={positions}
                 />
@@ -159,6 +165,7 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
               <Field label="社内メール" className={cn(SINGLE_IN_PAIRED, W.l)}>
                 <TextInput
                   value={form.email}
+                  onEnter={handleSearch}
                   onChange={(v) => update("email", v)}
                   placeholder="例) taro.yamaga@company.co.jp"
                 />
@@ -200,6 +207,7 @@ export function SearchConditions({ onSearch, values }: SearchConditionsProps) {
               <Field label="趣味情報" className={W.hobby}>
                 <TextInput
                   value={form.hobby}
+                  onEnter={handleSearch}
                   onChange={(v) => update("hobby", v)}
                   placeholder="例) ランニング、旅行"
                 />
