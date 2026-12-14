@@ -4,6 +4,7 @@
 import { uuidv7 } from "uuidv7";
 import type {
   AdminEmployeeRow,
+  AdminMasterMutationResponse,
   AuthUser,
   EmployeeDetail,
   EmployeeSearchParams,
@@ -14,12 +15,15 @@ import type {
   LoginRequest,
   LoginSuccessResponse,
   MasterItem,
+  MasterType,
   MyProfileUpdateInput,
   MyProfileUpdateResponse,
   SendMessageRequest,
   SendMessageResponse,
   ThankYouMessage,
 } from "@/lib/types";
+import { getMasterConfig, MASTER_NAME_MAX_LENGTH } from "@/lib/masters";
+import { ApiError } from "../client";
 import {
   credentialById,
   departmentById,
@@ -336,4 +340,154 @@ export function mockUnlockUser(id: string): { success: boolean } {
     emp.failedAttempts = 0;
   }
   return { success: Boolean(emp) };
+}
+
+function getMockMasterStore(type: MasterType): {
+  list: MasterItem[];
+  map: Map<string, MasterItem>;
+} {
+  switch (type) {
+    case "departments":
+      return { list: mockDepartments, map: departmentById };
+    case "locations":
+      return { list: mockLocations, map: locationById };
+    case "positions":
+      return { list: mockPositions, map: positionById };
+    case "skills":
+      return { list: mockSkills, map: skillById };
+    case "credentials":
+      return { list: mockCredentials, map: credentialById };
+    case "experiences":
+      return { list: mockExperiences, map: experienceById };
+    case "projects":
+      return { list: mockProjects, map: projectById };
+  }
+}
+
+function isMockMasterReferenced(type: MasterType, id: string): string[] {
+  const usedBy: string[] = [];
+  switch (type) {
+    case "departments":
+      if (mockEmployees.some((e) => e.departmentId === id)) usedBy.push("社員");
+      break;
+    case "locations":
+      if (mockEmployees.some((e) => e.locationId === id)) usedBy.push("社員");
+      if (mockSeats.some((s) => s.locationId === id)) usedBy.push("座席");
+      break;
+    case "positions":
+      if (mockEmployees.some((e) => e.positionId === id)) usedBy.push("社員");
+      break;
+    case "skills":
+      if (mockEmployees.some((e) => e.skillIds.includes(id))) usedBy.push("社員");
+      break;
+    case "credentials":
+      if (mockEmployees.some((e) => e.credentialIds.includes(id))) usedBy.push("社員");
+      break;
+    case "experiences":
+      if (mockEmployees.some((e) => e.experienceIds.includes(id))) usedBy.push("社員");
+      break;
+    case "projects":
+      if (mockEmployees.some((e) => e.projects.some((p) => p.projectId === id)))
+        usedBy.push("社員");
+      break;
+  }
+  return usedBy;
+}
+
+export function mockCreateMasterItem(
+  type: MasterType,
+  rawName: string
+): AdminMasterMutationResponse {
+  const config = getMasterConfig(type)!;
+  const name = rawName.trim();
+  if (!name) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: `${config.label}名を入力してください。`,
+    });
+  }
+  if (name.length > MASTER_NAME_MAX_LENGTH) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: `${config.label}名は${MASTER_NAME_MAX_LENGTH}文字以内で入力してください。`,
+    });
+  }
+  const { list, map } = getMockMasterStore(type);
+  if (list.some((item) => item.name === name)) {
+    throw new ApiError(409, {
+      success: false,
+      error: "CONFLICT",
+      message: `同じ名称の${config.label}が既に登録されています。`,
+    });
+  }
+  const item: MasterItem = { id: uuidv7(), name };
+  list.push(item);
+  map.set(item.id, item);
+  return { success: true, item, message: `${config.label}を登録しました。` };
+}
+
+export function mockUpdateMasterItem(
+  type: MasterType,
+  id: string,
+  rawName: string
+): AdminMasterMutationResponse {
+  const config = getMasterConfig(type)!;
+  const name = rawName.trim();
+  if (!name) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: `${config.label}名を入力してください。`,
+    });
+  }
+  if (name.length > MASTER_NAME_MAX_LENGTH) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: `${config.label}名は${MASTER_NAME_MAX_LENGTH}文字以内で入力してください。`,
+    });
+  }
+  const { list, map } = getMockMasterStore(type);
+  const target = map.get(id);
+  if (!target) {
+    throw new ApiError(404, {
+      success: false,
+      error: "NOT_FOUND",
+      message: `指定された${config.label}が見つかりません。`,
+    });
+  }
+  if (list.some((item) => item.id !== id && item.name === name)) {
+    throw new ApiError(409, {
+      success: false,
+      error: "CONFLICT",
+      message: `同じ名称の${config.label}が既に登録されています。`,
+    });
+  }
+  target.name = name;
+  return { success: true, item: { ...target }, message: `${config.label}を更新しました。` };
+}
+
+export function mockDeleteMasterItem(type: MasterType, id: string): void {
+  const config = getMasterConfig(type)!;
+  const { list, map } = getMockMasterStore(type);
+  const index = list.findIndex((item) => item.id === id);
+  if (index === -1) {
+    throw new ApiError(404, {
+      success: false,
+      error: "NOT_FOUND",
+      message: `指定された${config.label}が見つかりません。`,
+    });
+  }
+  const usedBy = isMockMasterReferenced(type, id);
+  if (usedBy.length > 0) {
+    throw new ApiError(409, {
+      success: false,
+      error: "CONFLICT",
+      message: `この${config.label}は${usedBy.join("・")}に使用されているため削除できません。`,
+    });
+  }
+  list.splice(index, 1);
+  map.delete(id);
 }

@@ -1,5 +1,5 @@
 // マスタ・座席の参照API（AI_SPECIFICATION.md 4.5 / docs/openapi.yaml 準拠）。
-import type { FloorMapSeat, MasterItem } from "@/lib/types";
+import type { FloorMapSeat, MasterItem, MasterType } from "@/lib/types";
 import { apiFetch, toQueryString, withMock } from "./client";
 import {
   mockGetCredentials,
@@ -59,6 +59,26 @@ export async function getProjects(): Promise<MasterItem[]> {
     () => mockGetProjects(),
     () => apiFetch<MasterItem[]>("/projects")
   );
+}
+
+/** マスタ種別を指定して一覧を取得する（管理画面のマスタ管理で使用）。 */
+export async function getMasterItems(type: MasterType): Promise<MasterItem[]> {
+  switch (type) {
+    case "departments":
+      return getDepartments();
+    case "locations":
+      return getLocations();
+    case "positions":
+      return getPositions();
+    case "skills":
+      return getSkills();
+    case "credentials":
+      return getCredentials();
+    case "experiences":
+      return getExperiences();
+    case "projects":
+      return getProjects();
+  }
 }
 
 /** 拠点・フロアで座席を絞り込む（フロアマップ・座席管理で使用）。 */

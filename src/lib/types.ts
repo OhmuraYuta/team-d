@@ -157,9 +157,18 @@ export interface SendMessageResponse {
 // ---- マスタ（検索フォームのドロップダウン等で使用） ----
 // 部署・役職など、OpenAPIで未定義のマスタ取得形状はフロント都合の暫定型。
 
+import type { MasterType } from "./masters";
+export type { MasterType };
+
 export interface MasterItem {
   id: string;
   name: string;
+}
+
+export interface AdminMasterMutationResponse {
+  success: true;
+  item: MasterItem;
+  message: string;
 }
 
 // ---- 管理者機能（座席管理・社員管理で使用） ----
