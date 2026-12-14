@@ -194,18 +194,23 @@ function SenderPhoto({ src, className }: { src: string | null | undefined; class
   );
 }
 
-/** 横に流す速さ（px/秒）と、繰り返しの間の余白（px） */
+/** 横に流す速さ（px/秒）、流す前に止める時間、最初に戻るときのフェードイン時間（ミリ秒） */
 const MARQUEE_SPEED = 20;
-const MARQUEE_GAP = 32;
+const MARQUEE_PAUSE_MS = 1500;
+const MARQUEE_FADE_MS = 400;
 
 /**
- * 枠に収まらないときだけ、右から左へ一定の速さで流し続ける1行テキスト。
+ * 枠に収まらないときだけ横に流す1行テキスト。
+ * 文の頭を左端にそろえて少し止め → 文の最後が左端から消えるまで流し → 最初の位置にフェードインで戻る、を繰り返す。
  * 収まるときは止まったまま表示する。マウスを乗せると止まる。
  * 「視差効果を減らす」設定の人には流さず、末尾を「…」で省略する。
+ * 止める・流す・戻る時間が文章の長さで変わるため、CSSではなく Web Animations API で動かす。
  */
 function MarqueeText({ text, className }: { text: string; className?: string }) {
   const boxRef = useRef<HTMLSpanElement>(null);
   const measureRef = useRef<HTMLSpanElement>(null);
+  const trackRef = useRef<HTMLSpanElement>(null);
+  const animationRef = useRef<Animation | null>(null);
   // 文章の幅。枠に収まるときは 0（流さない）
   const [overflowWidth, setOverflowWidth] = useState(0);
 
@@ -225,11 +230,40 @@ function MarqueeText({ text, className }: { text: string; className?: string }) 
     return () => observer.disconnect();
   }, [text]);
 
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || overflowWidth === 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const scrollMs = (overflowWidth / MARQUEE_SPEED) * 1000;
+    const total = MARQUEE_PAUSE_MS + scrollMs + MARQUEE_FADE_MS;
+    const scrollStart = MARQUEE_PAUSE_MS / total;
+    const scrollEnd = (MARQUEE_PAUSE_MS + scrollMs) / total;
+    const animation = track.animate(
+      [
+        { offset: 0, transform: "translateX(0)", opacity: 1 },
+        { offset: scrollStart, transform: "translateX(0)", opacity: 1 },
+        { offset: scrollEnd, transform: `translateX(-${overflowWidth}px)`, opacity: 1 },
+        // 流し終わったら見えないまま最初の位置に戻し、フェードインする
+        { offset: scrollEnd, transform: "translateX(0)", opacity: 0 },
+        { offset: 1, transform: "translateX(0)", opacity: 1 },
+      ],
+      { duration: total, iterations: Infinity, easing: "linear" }
+    );
+    animationRef.current = animation;
+    return () => {
+      animation.cancel();
+      animationRef.current = null;
+    };
+  }, [overflowWidth]);
+
   return (
     <span
       ref={boxRef}
       className={cn("relative block overflow-hidden whitespace-nowrap", className)}
       title={text}
+      onMouseEnter={() => animationRef.current?.pause()}
+      onMouseLeave={() => animationRef.current?.play()}
     >
       {/* 幅を測るための見えないコピー */}
       <span ref={measureRef} aria-hidden className="invisible absolute">
@@ -237,14 +271,8 @@ function MarqueeText({ text, className }: { text: string; className?: string }) 
       </span>
       {overflowWidth > 0 ? (
         <>
-          <span
-            className="inline-flex animate-marquee hover:[animation-play-state:paused] motion-reduce:hidden"
-            style={{ animationDuration: `${(overflowWidth + MARQUEE_GAP) / MARQUEE_SPEED}s` }}
-          >
-            <span style={{ paddingRight: MARQUEE_GAP }}>{text}</span>
-            <span style={{ paddingRight: MARQUEE_GAP }} aria-hidden>
-              {text}
-            </span>
+          <span ref={trackRef} className="inline-block motion-reduce:hidden">
+            {text}
           </span>
           <span className="hidden truncate motion-reduce:block">{text}</span>
         </>

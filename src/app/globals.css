@@ -78,17 +78,6 @@
 
   /* メッセージ等のフェードイン用マイクロアニメーション */
   --animate-fade-in: fade-in 0.4s ease-out both;
-  /* 長いメッセージを横に流す（文章を2つ並べ、半分＝1つ分動かすと継ぎ目なくループする） */
-  --animate-marquee: marquee 10s linear infinite;
-}
-
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
 }
 
 @keyframes fade-in {
