@@ -2,8 +2,9 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useState, type FormEvent } from "react";
-import { sendMessage } from "@/lib/api";
+import { ApiError, sendMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { THANK_YOU_MESSAGE_MAX_LENGTH } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import { AccordionToggle } from "./DetailSection";
 
@@ -27,19 +28,35 @@ export function ThankYouPanel({
   const [error, setError] = useState<string | null>(null);
 
   const isSelf = user?.id === receiverId;
-  const canSend = !isSelf && !sending && content.trim() !== "";
+  const trimmed = content.trim();
+  const isOverLimit = trimmed.length > THANK_YOU_MESSAGE_MAX_LENGTH;
+  const canSend = !isSelf && !sending && trimmed !== "" && !isOverLimit;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isOverLimit) {
+      setError(`メッセージは${THANK_YOU_MESSAGE_MAX_LENGTH}文字以内で入力してください。`);
+      return;
+    }
     if (!canSend) return;
     setSending(true);
     setError(null);
     try {
-      await sendMessage({ receiverId, content: content.trim() }, user?.id);
-      setSent((prev) => [...prev, content.trim()]);
+      await sendMessage({ receiverId, content: trimmed }, user?.id);
+      setSent((prev) => [...prev, trimmed]);
       setContent("");
-    } catch {
-      setError("送信できませんでした。時間をおいて再度お試しください。");
+    } catch (err: unknown) {
+      if (
+        err instanceof ApiError &&
+        err.body &&
+        typeof err.body === "object" &&
+        "message" in err.body &&
+        typeof (err.body as { message?: unknown }).message === "string"
+      ) {
+        setError((err.body as { message: string }).message);
+      } else {
+        setError("送信できませんでした。時間をおいて再度お試しください。");
+      }
     } finally {
       setSending(false);
     }
@@ -85,6 +102,7 @@ export function ThankYouPanel({
           type="text"
           value={content}
           onChange={(e) => setContent(e.target.value)}
+          maxLength={THANK_YOU_MESSAGE_MAX_LENGTH}
           disabled={isSelf}
           placeholder={isSelf ? "自分には送信できません" : "ありがとうメッセージを送信"}
           aria-label="ありがとうメッセージ"

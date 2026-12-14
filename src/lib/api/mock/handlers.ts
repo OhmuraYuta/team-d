@@ -25,6 +25,7 @@ import type {
   ThankYouMessage,
 } from "@/lib/types";
 import { getMasterConfig, MASTER_NAME_MAX_LENGTH } from "@/lib/masters";
+import { THANK_YOU_MESSAGE_MAX_LENGTH } from "@/lib/messages";
 import { ApiError } from "../client";
 import {
   credentialById,
@@ -272,6 +273,28 @@ export function mockGetLatestMessages(): ThankYouMessage[] {
 }
 
 export function mockSendMessage(senderId: string, req: SendMessageRequest): SendMessageResponse {
+  if (senderId && req.receiverId.toLowerCase() === senderId.toLowerCase()) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: "自分自身にありがとうメッセージを送信することはできません。",
+    });
+  }
+  const trimmedContent = req.content.trim();
+  if (trimmedContent.length === 0) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: "contentは必須です。",
+    });
+  }
+  if (trimmedContent.length > THANK_YOU_MESSAGE_MAX_LENGTH) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: `contentは${THANK_YOU_MESSAGE_MAX_LENGTH}文字以内で入力してください。`,
+    });
+  }
   const sender = mockEmployees.find((e) => e.id === senderId);
   const receiver = mockEmployees.find((e) => e.id === req.receiverId);
   const message: ThankYouMessage = {
@@ -280,7 +303,7 @@ export function mockSendMessage(senderId: string, req: SendMessageRequest): Send
     senderName: sender ? fullName(sender.lastName, sender.firstName) : "不明",
     receiverId: req.receiverId,
     receiverName: receiver ? fullName(receiver.lastName, receiver.firstName) : "不明",
-    content: req.content,
+    content: trimmedContent,
     createdAt: new Date().toISOString(),
   };
   messages.push(message);
