@@ -1,20 +1,19 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Button, Field, Input } from "@/components/ui";
 import { login } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { ResultModal } from "./_components/ResultModal";
-
-type ModalState = { type: "success" } | { type: "error"; message: string } | null;
 
 /**
  * ログイン画面（Figma 03-01 / 03-02 / 03-03 準拠）。
  * PC（lg以上）: 左に斜めカットの建物写真+ロゴ、右にログインカード。
  * スマホ（lg未満）: ヒーローを隠し、中央にカードのみ。
  * 認証はモックAPI（login）+ 認証コンテキスト（useAuth）に接続。
+ * 成功したらそのままトップへ移動し、失敗したら入力欄の下にエラーを表示する（仕様書 5.1「エラー表示エリア」）。
+ * どちらの欄が違うかは区別しない（存在する社員IDを探る手がかりにしないため）。
  */
 export default function LoginPage() {
   const router = useRouter();
@@ -22,7 +21,15 @@ export default function LoginPage() {
   const [employeeId, setEmployeeId] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [modal, setModal] = useState<ModalState>(null);
+  const [error, setError] = useState<string | null>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  /** 失敗時: エラーを出し、パスワードだけ空にして入力し直せるようにする */
+  function fail(message: string) {
+    setError(message);
+    setPassword("");
+    passwordRef.current?.focus();
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,15 +39,13 @@ export default function LoginPage() {
       const res = await login({ employeeId, password });
       if (res.success) {
         signIn(res.user);
-        setModal({ type: "success" });
-      } else {
-        setModal({ type: "error", message: res.message });
+        // ログイン画面は履歴に残さない（戻るでログイン画面に戻らない）
+        router.replace("/");
+        return;
       }
+      fail(res.message);
     } catch {
-      setModal({
-        type: "error",
-        message: "通信エラーが発生しました。時間をおいて再度お試しください。",
-      });
+      fail("通信エラーが発生しました。時間をおいて再度お試しください。");
     } finally {
       setSubmitting(false);
     }
@@ -82,7 +87,13 @@ export default function LoginPage() {
                 autoComplete="username"
                 placeholder="社員IDを入力してください"
                 value={employeeId}
-                onChange={(e) => setEmployeeId(e.target.value)}
+                onChange={(e) => {
+                  setEmployeeId(e.target.value);
+                  setError(null);
+                }}
+                aria-invalid={error !== null}
+                aria-describedby={error ? "login-error" : undefined}
+                className="aria-invalid:border-destructive"
                 required
               />
             </Field>
@@ -93,11 +104,24 @@ export default function LoginPage() {
                 type="password"
                 autoComplete="current-password"
                 placeholder="パスワードを入力してください"
+                ref={passwordRef}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError(null);
+                }}
+                aria-invalid={error !== null}
+                aria-describedby={error ? "login-error" : undefined}
+                className="aria-invalid:border-destructive"
                 required
               />
             </Field>
+            {/* エラー表示エリア。表示した瞬間にスクリーンリーダーでも読み上げる */}
+            {error && (
+              <p id="login-error" role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
           </div>
 
           <div className="flex justify-center pt-2">
@@ -111,26 +135,6 @@ export default function LoginPage() {
           </div>
         </form>
       </div>
-
-      {/* 結果モーダル */}
-      {modal?.type === "success" && (
-        <ResultModal
-          variant="success"
-          title="ログイン成功"
-          message="ログインに成功しました。"
-          actionLabel="次へ"
-          onAction={() => router.push("/")}
-        />
-      )}
-      {modal?.type === "error" && (
-        <ResultModal
-          variant="error"
-          title="エラー"
-          message={modal.message}
-          actionLabel="戻る"
-          onAction={() => setModal(null)}
-        />
-      )}
     </main>
   );
 }
