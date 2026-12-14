@@ -92,7 +92,7 @@ export function SearchSelect({
         }}
         className={cn(control, "appearance-none bg-transparent pr-6", className)}
       >
-        <option value="">選択してください</option>
+        <option value="">すべて</option>
         {options.map((o) => (
           <option key={o.id} value={o.id}>
             {o.name}
