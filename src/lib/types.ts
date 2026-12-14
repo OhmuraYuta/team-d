@@ -93,6 +93,12 @@ export interface ThankYouMessage {
   receiverName: string;
   content: string;
   createdAt: string; // ISO datetime
+  /**
+   * 送信者の顔写真URL（トップのありがとうメッセージで表示）。
+   * 注: AI_SPECIFICATION.md 4.3 のレスポンスには未定義。APIが返さない（undefined）間は
+   * 画面側で GET /employees/:id から取得する。バックエンドで追加されれば自動でこちらを使う。
+   */
+  senderPhotoUrl?: string | null;
 }
 
 // ---- 検索まわり ----
