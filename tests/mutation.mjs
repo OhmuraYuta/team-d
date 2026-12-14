@@ -44,7 +44,12 @@ const MUTATIONS = [
     "secure: false",
   ],
   ["JWT の期限が60分", "src/lib/jwt.ts", '"30m"', '"60m"'],
-  ["一般社員でも管理者APIを使える", "src/lib/auth.ts", 'user.role !== "ADMIN"', "false"],
+  [
+    "一般社員でも管理者APIを使える",
+    "src/proxy.ts",
+    'isAdminApiRequest && activeUser.role !== "ADMIN"',
+    "false",
+  ],
   [
     "未ログインでもAPIを通す",
     "src/proxy.ts",

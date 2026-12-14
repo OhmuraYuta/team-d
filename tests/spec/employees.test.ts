@@ -300,6 +300,16 @@ describe("[4.2] GET /employees/:id 社員詳細", () => {
     expect(res.status).toBe(404);
   });
 
+  it("UUIDv7 以外のIDを指定したら 400", async () => {
+    for (const invalid of ["invalid-id", "550e8400-e29b-41d4-a716-446655440000"]) {
+      const res = await send(detailRoute, `/api/v1/employees/${invalid}`, {
+        cookie,
+        params: { id: invalid },
+      });
+      expect(res.status).toBe(400);
+    }
+  });
+
   it("未ログインでは見られない（401）", async () => {
     const res = await send(detailRoute, `/api/v1/employees/${ids.ohmura}`, {
       params: { id: ids.ohmura },
