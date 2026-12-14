@@ -114,14 +114,23 @@ export async function deleteEmployee(id: string): Promise<void> {
 }
 
 /** PUT /admin/settings/max-failed-attempts ログイン失敗許容回数の変更。 */
-export async function updateMaxFailedAttempts(value: number): Promise<{ success: boolean }> {
+export async function updateMaxFailedAttempts(
+  maxFailedAttempts: number
+): Promise<{ success: boolean; maxFailedAttempts: number; message: string }> {
   return withMock(
-    () => ({ success: true }),
+    () => ({
+      success: true,
+      maxFailedAttempts,
+      message: "ログイン失敗許容回数を変更しました。",
+    }),
     () =>
-      apiFetch<{ success: boolean }>("/admin/settings/max-failed-attempts", {
-        method: "PUT",
-        body: JSON.stringify({ value }),
-      })
+      apiFetch<{ success: boolean; maxFailedAttempts: number; message: string }>(
+        "/admin/settings/max-failed-attempts",
+        {
+          method: "PUT",
+          body: JSON.stringify({ maxFailedAttempts }),
+        }
+      )
   );
 }
 
