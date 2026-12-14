@@ -5,7 +5,6 @@ import { uuidv7 } from "uuidv7";
 import type {
   AdminChangePasswordInput,
   AdminEmployeeDetail,
-  AdminEmployeeRow,
   AdminMasterMutationResponse,
   AuthUser,
   ChangeMyPasswordInput,
@@ -130,10 +129,6 @@ function toDetail(e: MockEmployee): EmployeeDetail {
     failedAttempts: e.failedAttempts,
     lockedAt: e.lockedAt ?? null,
   };
-}
-
-function toAdminRow(e: MockEmployee): AdminEmployeeRow {
-  return { ...toSummary(e), role: e.role, isLocked: e.isLocked, failedAttempts: e.failedAttempts };
 }
 
 function toAuthUser(e: MockEmployee): AuthUser {
@@ -422,10 +417,6 @@ export function mockGetSeats(locationId?: string, floor?: string): FloorMapSeat[
 }
 
 // ---- 管理者機能 ----
-export function mockGetAdminEmployees(): AdminEmployeeRow[] {
-  return mockEmployees.map(toAdminRow);
-}
-
 let mockMaxFailedAttempts = 5;
 
 export function mockUnlockUser(id: string): UnlockUserResponse {

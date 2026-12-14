@@ -204,13 +204,6 @@ export interface EmployeeInput {
   projects?: EmployeeProjectInput[];
 }
 
-/** 管理画面の社員一覧行（ロック状態を含む） */
-export interface AdminEmployeeRow extends EmployeeSummary {
-  role: Role;
-  isLocked: boolean;
-  failedAttempts: number;
-}
-
 /** 管理者用の社員編集詳細（GET /admin/employees/:id） */
 export interface AdminEmployeeDetail {
   id: string;

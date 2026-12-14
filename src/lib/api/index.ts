@@ -17,7 +17,6 @@ export {
 } from "./masters";
 export {
   getAdminEmployee,
-  getAdminEmployees,
   unlockUser,
   changeUserPassword,
   createEmployee,

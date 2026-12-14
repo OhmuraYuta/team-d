@@ -2,7 +2,6 @@
 import type {
   AdminChangePasswordInput,
   AdminEmployeeDetail,
-  AdminEmployeeRow,
   AdminMasterMutationResponse,
   EmployeeInput,
   MasterType,
@@ -19,7 +18,6 @@ import {
   mockDeleteEmployee,
   mockDeleteMasterItem,
   mockGetAdminEmployee,
-  mockGetAdminEmployees,
   mockGetMaxFailedAttempts,
   mockUnlockUser,
   mockUpdateEmployee,
@@ -54,14 +52,6 @@ function employeeFormData(input: Partial<EmployeeInput>): FormData {
     }
   }
   return form;
-}
-
-/** 管理画面の全社員一覧（ロック状態を含む）。 */
-export async function getAdminEmployees(): Promise<AdminEmployeeRow[]> {
-  return withMock(
-    () => mockGetAdminEmployees(),
-    () => apiFetch<AdminEmployeeRow[]>("/admin/employees")
-  );
 }
 
 /** POST /admin/users/:id/unlock アカウントロック解除（失敗回数リセット）。 */
