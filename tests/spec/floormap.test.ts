@@ -52,8 +52,9 @@ describe("[openapi] GET /locations（拠点一覧）", () => {
   });
 
   it("拠点が無ければ空配列", async () => {
-    await pool.query("TRUNCATE locations CASCADE");
+    await pool.query("DELETE FROM locations");
     const res = await send(locationsRoute, "/api/v1/locations", { cookie });
+    expect(res.status).toBe(200);
     expect(await res.json()).toEqual([]);
   });
 

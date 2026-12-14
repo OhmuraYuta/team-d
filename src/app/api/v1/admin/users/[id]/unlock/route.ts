@@ -2,23 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { ErrorResponse } from "@/lib/types/auth";
+import { isUuidV7 } from "@/lib/uuid";
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authResult = await requireAdmin(request);
   if (authResult.errorResponse) return authResult.errorResponse;
 
   const { id } = await params;
-  if (!uuidPattern.test(id)) {
+  if (!isUuidV7(id)) {
     return NextResponse.json<ErrorResponse>(
       {
         success: false,
         error: "BAD_REQUEST",
-        message: "社員IDは有効なUUIDで指定してください。",
+        message: "社員IDは有効なUUIDv7で指定してください。",
       },
       { status: 400 }
     );

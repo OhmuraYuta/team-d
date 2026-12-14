@@ -2,8 +2,9 @@
  * 仕様: AI_SPECIFICATION.md 2「ロールと権限」, 4.4「管理者機能」, 6.1「権限不足は403」
  *       docs/openapi.yaml /admin/*
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uuidv7 } from "uuidv7";
+import { updateMaxFailedAttempts } from "@/lib/api/admin";
 import { POST as createRoute } from "@/app/api/v1/admin/employees/route";
 import {
   DELETE as deleteRoute,
@@ -32,6 +33,12 @@ import {
 let adminCookie: string;
 let employeeCookie: string;
 let employeeId: string;
+
+const UUID_V4 = "550e8400-e29b-41d4-a716-446655440000";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 beforeEach(async () => {
   await insertEmployee({ loginId: "ADM001", role: "ADMIN" });
@@ -198,6 +205,14 @@ describe("[4.4] POST /admin/employees（新規登録）", () => {
     ["email なし", { ...newEmployee, email: undefined }],
     ["email の形式が不正", { ...newEmployee, email: "not-an-email" }],
     ["role が EMPLOYEE/ADMIN 以外", { ...newEmployee, role: "SUPERUSER" }],
+    ["departmentId が非UUID", { ...newEmployee, departmentId: "not-a-uuid" }],
+    ["locationId が非UUID", { ...newEmployee, locationId: "not-a-uuid" }],
+    ["positionId が非UUID", { ...newEmployee, positionId: "not-a-uuid" }],
+    ["seatId が非UUID", { ...newEmployee, seatId: "not-a-uuid" }],
+    ["departmentId がUUIDv4", { ...newEmployee, departmentId: UUID_V4 }],
+    ["locationId がUUIDv4", { ...newEmployee, locationId: UUID_V4 }],
+    ["positionId がUUIDv4", { ...newEmployee, positionId: UUID_V4 }],
+    ["seatId がUUIDv4", { ...newEmployee, seatId: UUID_V4 }],
   ])("[openapi] バリデーションエラー（%s）は 400 で、登録されない", async (_label, body) => {
     const before = await employeeCount();
     expect((await create(body)).status).toBe(400);
@@ -281,6 +296,13 @@ describe("[4.4] PUT /admin/employees/:id（更新）", () => {
     expect(projRows).toHaveLength(1);
     expect(projRows[0].project_id).toBe(proj);
   });
+
+  it("パスIDおよびマスタIDに UUIDv4 を指定したら 400 を返す", async () => {
+    expect((await update(UUID_V4, { lastName: "変更" })).status).toBe(400);
+    for (const field of ["departmentId", "locationId", "positionId", "seatId"] as const) {
+      expect((await update(employeeId, { [field]: UUID_V4 })).status).toBe(400);
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -332,9 +354,10 @@ describe("[4.4] GET /admin/employees/:id（編集用詳細取得）", () => {
     });
   });
 
-  it("存在しないUUIDは404、不正なIDは400を返す", async () => {
+  it("存在しないUUIDは404、不正なIDやUUIDv4は400を返す", async () => {
     expect((await adminDetail(uuidv7())).status).toBe(404);
     expect((await adminDetail("invalid-id")).status).toBe(400);
+    expect((await adminDetail(UUID_V4)).status).toBe(400);
   });
 });
 
@@ -372,9 +395,10 @@ describe("[4.4] DELETE /admin/employees/:id（削除）", () => {
     expect(await employeeCount()).toBe(before);
   });
 
-  it("存在しないUUIDは 404、不正なIDは 400 を返す", async () => {
+  it("存在しないUUIDは 404、不正なIDやUUIDv4は 400 を返す", async () => {
     expect((await remove(uuidv7())).status).toBe(404);
     expect((await remove("invalid-id")).status).toBe(400);
+    expect((await remove(UUID_V4)).status).toBe(400);
   });
 });
 
@@ -421,6 +445,11 @@ describe("[4.4] POST /admin/users/:id/unlock（ロック解除）", () => {
       failedAttempts: 0,
       lockedAt: null,
     });
+  });
+
+  it("不正なIDやUUIDv4は 400 を返す", async () => {
+    expect((await unlock("invalid-id")).status).toBe(400);
+    expect((await unlock(UUID_V4)).status).toBe(400);
   });
 });
 
@@ -481,4 +510,30 @@ describe("[4.4] PUT /admin/settings/max-failed-attempts（ログイン失敗許�
       expect(rows[0].value).toBe("5");
     }
   );
+
+  it("フロントAPIクライアント updateMaxFailedAttempts が { maxFailedAttempts } を送信する", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          maxFailedAttempts: 3,
+          message: "ログイン失敗許容回数を変更しました。",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await updateMaxFailedAttempts(3);
+    expect(result).toEqual({
+      success: true,
+      maxFailedAttempts: 3,
+      message: "ログイン失敗許容回数を変更しました。",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/v1/admin/settings/max-failed-attempts");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual({ maxFailedAttempts: 3 });
+  });
 });

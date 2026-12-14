@@ -25,7 +25,7 @@ export type VerifiedJwtPayload = JwtCustomPayload & {
 export async function signJwt(payload: JwtCustomPayload): Promise<string> {
   return new SignJWT({
     id: payload.id,
-    employeeId: payload.employeeId,
+    login_id: payload.login_id,
     role: payload.role,
   })
     .setProtectedHeader({ alg: "HS256" })
@@ -40,7 +40,20 @@ export async function signJwt(payload: JwtCustomPayload): Promise<string> {
 export async function verifyJwt(token: string): Promise<VerifiedJwtPayload | null> {
   try {
     const { payload } = await jwtVerify(token, encodedSecret);
-    return payload as unknown as VerifiedJwtPayload;
+    if (
+      typeof payload.id !== "string" ||
+      typeof payload.login_id !== "string" ||
+      (payload.role !== "EMPLOYEE" && payload.role !== "ADMIN")
+    ) {
+      return null;
+    }
+    return {
+      id: payload.id,
+      login_id: payload.login_id,
+      role: payload.role,
+      exp: payload.exp,
+      iat: payload.iat,
+    };
   } catch {
     return null;
   }
@@ -79,7 +92,7 @@ export async function refreshSlidingSessionIfNeeded(
   if (remainingSeconds < TOKEN_SLIDING_THRESHOLD_SECONDS) {
     const newToken = await signJwt({
       id: user.id,
-      employeeId: user.employeeId,
+      login_id: user.login_id,
       role: user.role,
     });
     setTokenCookie(response, newToken);

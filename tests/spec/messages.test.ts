@@ -75,6 +75,48 @@ describe("[4.3] POST /messages", () => {
     expect(rows[0].n).toBe(0);
   });
 
+  it("自分自身宛ての送信は 400 で拒否し、DBに保存しない", async () => {
+    const res = await send(await postMessages(), "/api/v1/messages", {
+      method: "POST",
+      cookie,
+      body: { receiverId: senderId, content: "自分ありがとう" },
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ success: false, error: "BAD_REQUEST" });
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM thank_you_messages");
+    expect(rows[0].n).toBe(0);
+  });
+
+  it("content は trim() 後 500 文字以内なら 201、501 文字以上は 400 でDBに保存しない", async () => {
+    const route = await postMessages();
+    const okRes = await send(route, "/api/v1/messages", {
+      method: "POST",
+      cookie,
+      body: { receiverId, content: `  ${"あ".repeat(500)}  ` },
+    });
+    expect(okRes.status).toBe(201);
+
+    const ngRes = await send(route, "/api/v1/messages", {
+      method: "POST",
+      cookie,
+      body: { receiverId, content: "あ".repeat(501) },
+    });
+    expect(ngRes.status).toBe(400);
+    expect(await ngRes.json()).toMatchObject({ success: false, error: "BAD_REQUEST" });
+
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM thank_you_messages");
+    expect(rows[0].n).toBe(1);
+  });
+
+  it("receiverId に UUIDv4 を指定したら 400", async () => {
+    const res = await send(await postMessages(), "/api/v1/messages", {
+      method: "POST",
+      cookie,
+      body: { receiverId: "550e8400-e29b-41d4-a716-446655440000", content: "ありがとう" },
+    });
+    expect(res.status).toBe(400);
+  });
+
   it("未ログインでは送信できない（401）", async () => {
     const res = await send(await postMessages(), "/api/v1/messages", {
       method: "POST",

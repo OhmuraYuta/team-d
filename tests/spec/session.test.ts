@@ -5,6 +5,7 @@
 import { decodeJwt, SignJWT } from "jose";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as searchEmployees } from "@/app/api/v1/employees/route";
+import { pool } from "@/lib/db";
 import {
   insertEmployee,
   isPassThrough,
@@ -18,11 +19,15 @@ import {
 } from "../helpers";
 
 /** 残り有効期限を指定して、正しい秘密鍵で署名したトークンを作る（時間を進める代わり） */
-async function tokenExpiringIn(seconds: number, role: "EMPLOYEE" | "ADMIN" = "EMPLOYEE") {
+async function tokenExpiringIn(
+  seconds: number,
+  role: "EMPLOYEE" | "ADMIN" = "EMPLOYEE",
+  id = "01900000-0000-7000-8000-000000000002"
+) {
   const now = Math.floor(Date.now() / 1000);
   const token = await new SignJWT({
-    id: "01900000-0000-7000-8000-000000000002",
-    employeeId: "EMP001",
+    id,
+    login_id: "EMP001",
     role,
   })
     .setProtectedHeader({ alg: "HS256" })
@@ -54,11 +59,21 @@ describe("[6.1] 保護されたAPIの認証", () => {
   });
 
   it("別の秘密鍵で署名された（偽造）トークンは 401", async () => {
-    const forged = await new SignJWT({ id: "x", employeeId: "EMP001", role: "ADMIN" })
+    const forged = await new SignJWT({ id: "x", login_id: "EMP001", role: "ADMIN" })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("30m")
       .sign(new TextEncoder().encode("attacker-secret"));
     const res = await send(searchEmployees, "/api/v1/employees", { cookie: `token=${forged}` });
+    expect(res.status).toBe(401);
+  });
+
+  it("login_id を含まない不正ペイロードのトークンは 401", async () => {
+    const id = await insertEmployee({ loginId: "EMP001" });
+    const legacy = await new SignJWT({ id, employeeId: "EMP001", role: "EMPLOYEE" })
+      .setProtectedHeader({ alg: "HS256" })
+      .setExpirationTime("30m")
+      .sign(new TextEncoder().encode(process.env.JWT_SECRET));
+    const res = await send(searchEmployees, "/api/v1/employees", { cookie: `token=${legacy}` });
     expect(res.status).toBe(401);
   });
 
@@ -119,16 +134,18 @@ describe("[6.1] タイムアウト: 最後の操作から30分で自動ログア
 
 describe("[6.1] スライディングセッション（残り15分未満なら30分に延長した新しいJWTを再設定）", () => {
   it("残り10分のトークンでAPIを呼ぶと、新しい token Cookie が発行される", async () => {
+    const id = await insertEmployee({ loginId: "EMP001" });
     const res = await runMiddleware(
-      makeRequest("/api/v1/employees", { cookie: await tokenExpiringIn(10 * 60) })
+      makeRequest("/api/v1/employees", { cookie: await tokenExpiringIn(10 * 60, "EMPLOYEE", id) })
     );
     expect(isPassThrough(res)).toBe(true);
     expect(tokenSetCookie(res), "新しい token Cookie が発行されていない").toBeDefined();
   });
 
   it("再発行されたトークンの有効期限は「今から30分後」で、ユーザー情報は引き継がれる", async () => {
+    const id = await insertEmployee({ loginId: "EMP001", role: "ADMIN" });
     const res = await runMiddleware(
-      makeRequest("/api/v1/employees", { cookie: await tokenExpiringIn(5 * 60, "ADMIN") })
+      makeRequest("/api/v1/employees", { cookie: await tokenExpiringIn(5 * 60, "ADMIN", id) })
     );
     const setCookie = tokenSetCookie(res);
     expect(setCookie, "新しい token Cookie が発行されていない").toBeDefined();
@@ -137,12 +154,13 @@ describe("[6.1] スライディングセッション（残り15分未満なら30
     const remaining = payload.exp! - Math.floor(Date.now() / 1000);
     expect(remaining).toBeGreaterThan(29 * 60);
     expect(remaining).toBeLessThanOrEqual(30 * 60);
-    expect(payload).toMatchObject({ employeeId: "EMP001", role: "ADMIN" });
+    expect(payload).toMatchObject({ id, login_id: "EMP001", role: "ADMIN" });
   });
 
   it("再発行された Cookie も HttpOnly・SameSite=Lax", async () => {
+    const id = await insertEmployee({ loginId: "EMP001" });
     const res = await runMiddleware(
-      makeRequest("/api/v1/employees", { cookie: await tokenExpiringIn(10 * 60) })
+      makeRequest("/api/v1/employees", { cookie: await tokenExpiringIn(10 * 60, "EMPLOYEE", id) })
     );
     const setCookie = tokenSetCookie(res);
     expect(setCookie, "新しい token Cookie が発行されていない").toBeDefined();
@@ -151,19 +169,81 @@ describe("[6.1] スライディングセッション（残り15分未満なら30
   });
 
   it("残り15分以上のトークンでは不要な再発行を行わない", async () => {
+    const id = await insertEmployee({ loginId: "EMP001" });
     const res = await runMiddleware(
-      makeRequest("/api/v1/employees", { cookie: await tokenExpiringIn(20 * 60) })
+      makeRequest("/api/v1/employees", { cookie: await tokenExpiringIn(20 * 60, "EMPLOYEE", id) })
     );
     expect(isPassThrough(res)).toBe(true);
     expect(tokenSetCookie(res)).toBeUndefined();
   });
 
   it("保護された画面への遷移でも残り15分未満なら新しい token Cookie が発行される", async () => {
+    const id = await insertEmployee({ loginId: "EMP001" });
     const res = await runMiddleware(
-      makeRequest("/", { cookie: await tokenExpiringIn(10 * 60) })
+      makeRequest("/", { cookie: await tokenExpiringIn(10 * 60, "EMPLOYEE", id) })
     );
     expect(isPassThrough(res)).toBe(true);
     expect(tokenSetCookie(res)).toBeDefined();
+  });
+});
+
+describe("[6.1] proxy.ts での管理者認可・DBアカウント状態検証の一元化", () => {
+  it("一般社員が /api/v1/admin/* にアクセスすると proxy.ts 段階で 403 FORBIDDEN", async () => {
+    await insertEmployee({ loginId: "EMP001", role: "EMPLOYEE" });
+    const cookie = await loginAs("EMP001");
+    const res = await runMiddleware(
+      makeRequest("/api/v1/admin/settings/max-failed-attempts", { method: "PUT", cookie })
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ success: false, error: "FORBIDDEN" });
+  });
+
+  it("トークン発行後に社員が削除された場合、一般APIは 401 + Cookie削除、保護画面は /login リダイレクト + Cookie削除", async () => {
+    const id = await insertEmployee({ loginId: "EMP001" });
+    const cookie = await loginAs("EMP001");
+    await pool.query(`DELETE FROM employees WHERE id = $1`, [id]);
+
+    const apiRes = await runMiddleware(makeRequest("/api/v1/employees", { cookie }));
+    expect(apiRes.status).toBe(401);
+    expect(await apiRes.json()).toMatchObject({ success: false, error: "UNAUTHORIZED" });
+    expect(tokenSetCookie(apiRes)).toMatch(/^token=;|Max-Age=0/i);
+
+    const pageRes = await runMiddleware(makeRequest("/floor-map", { cookie }));
+    expect(pageRes.status).toBe(307);
+    expect(new URL(pageRes.headers.get("location")!).pathname).toBe("/login");
+    expect(tokenSetCookie(pageRes)).toMatch(/^token=;|Max-Age=0/i);
+  });
+
+  it("トークン発行後にアカウントがロックされた場合、一般APIは 403 ACCOUNT_LOCKED + Cookie削除、保護画面は /login リダイレクト + Cookie削除", async () => {
+    const id = await insertEmployee({ loginId: "EMP001" });
+    const cookie = await loginAs("EMP001");
+    await pool.query(`UPDATE employees SET is_locked = TRUE WHERE id = $1`, [id]);
+
+    const apiRes = await runMiddleware(makeRequest("/api/v1/employees", { cookie }));
+    expect(apiRes.status).toBe(403);
+    expect(await apiRes.json()).toEqual({
+      success: false,
+      error: "ACCOUNT_LOCKED",
+      message: "アカウントがロックされています。管理者に問い合わせてください。",
+    });
+    expect(tokenSetCookie(apiRes)).toMatch(/^token=;|Max-Age=0/i);
+
+    const pageRes = await runMiddleware(makeRequest("/floor-map", { cookie }));
+    expect(pageRes.status).toBe(307);
+    expect(new URL(pageRes.headers.get("location")!).pathname).toBe("/login");
+    expect(tokenSetCookie(pageRes)).toMatch(/^token=;|Max-Age=0/i);
+  });
+
+  it("トークン発行後に ADMIN から EMPLOYEE に降格された場合、即時 /api/v1/admin/* が 403 になる", async () => {
+    const id = await insertEmployee({ loginId: "ADM001", role: "ADMIN" });
+    const cookie = await loginAs("ADM001");
+    await pool.query(`UPDATE employees SET role = 'EMPLOYEE' WHERE id = $1`, [id]);
+
+    const apiRes = await runMiddleware(
+      makeRequest("/api/v1/admin/employees", { method: "POST", cookie })
+    );
+    expect(apiRes.status).toBe(403);
+    expect(await apiRes.json()).toMatchObject({ success: false, error: "FORBIDDEN" });
   });
 });
 

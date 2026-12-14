@@ -22,7 +22,7 @@ async function expiredTokenCookie(id = "01900000-0000-7000-8000-000000000002") {
   const now = Math.floor(Date.now() / 1000);
   const token = await new SignJWT({
     id,
-    employeeId: "EMP001",
+    login_id: "EMP001",
     role: "EMPLOYEE",
   })
     .setProtectedHeader({ alg: "HS256" })

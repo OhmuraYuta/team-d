@@ -71,7 +71,7 @@ export default function EmployeeDetailPage() {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        const notFound = err instanceof ApiError && err.status === 404;
+        const notFound = err instanceof ApiError && (err.status === 404 || err.status === 400);
         setState({ status: notFound ? "not-found" : "error" });
       });
     return () => {

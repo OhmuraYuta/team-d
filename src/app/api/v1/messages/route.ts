@@ -3,19 +3,16 @@ import type { QueryResultRow } from "pg";
 import { uuidv7 } from "uuidv7";
 import { getAuthUser } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { THANK_YOU_MESSAGE_MAX_LENGTH } from "@/lib/messages";
 import type { ErrorResponse } from "@/lib/types/auth";
-
-const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { isUuidV7 } from "@/lib/uuid";
 
 interface CreatedMessageRow extends QueryResultRow {
   id: string;
 }
 
 function errorResponse(error: string, message: string, status: number) {
-  return NextResponse.json<ErrorResponse>(
-    { success: false, error, message },
-    { status }
-  );
+  return NextResponse.json<ErrorResponse>({ success: false, error, message }, { status });
 }
 
 export async function POST(request: NextRequest) {
@@ -31,16 +28,31 @@ export async function POST(request: NextRequest) {
     return errorResponse("BAD_REQUEST", "リクエストボディが不正です。", 400);
   }
 
-  if (typeof body !== "object" || body === null) {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return errorResponse("BAD_REQUEST", "リクエストボディが不正です。", 400);
   }
 
   const { receiverId, content } = body as Record<string, unknown>;
-  if (typeof receiverId !== "string" || !uuidV7Pattern.test(receiverId)) {
+  if (!isUuidV7(receiverId)) {
     return errorResponse("BAD_REQUEST", "receiverIdには有効なUUIDv7を指定してください。", 400);
+  }
+  if (receiverId.toLowerCase() === user.id.toLowerCase()) {
+    return errorResponse(
+      "BAD_REQUEST",
+      "自分自身にありがとうメッセージを送信することはできません。",
+      400
+    );
   }
   if (typeof content !== "string" || content.trim().length === 0) {
     return errorResponse("BAD_REQUEST", "contentは必須です。", 400);
+  }
+  const trimmedContent = content.trim();
+  if (trimmedContent.length > THANK_YOU_MESSAGE_MAX_LENGTH) {
+    return errorResponse(
+      "BAD_REQUEST",
+      `contentは${THANK_YOU_MESSAGE_MAX_LENGTH}文字以内で入力してください。`,
+      400
+    );
   }
 
   const messageId = uuidv7();
@@ -51,7 +63,7 @@ export async function POST(request: NextRequest) {
        FROM employees e
        WHERE e.id = $3
        RETURNING id`,
-      [messageId, user.id, receiverId, content.trim()]
+      [messageId, user.id, receiverId, trimmedContent]
     );
 
     if (result.rowCount === 0) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { ErrorResponse } from "@/lib/types/auth";
+import { isUuidV7 } from "@/lib/uuid";
 
 interface EmployeeSearchRow {
   id: string;
@@ -15,8 +16,6 @@ interface EmployeeSearchRow {
   skills: string[];
   credentials: string[];
 }
-
-const uuidV7Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function getQueryParam(request: NextRequest, name: string): string | undefined {
   const value = request.nextUrl.searchParams.get(name)?.trim();
@@ -74,7 +73,7 @@ export async function GET(request: NextRequest) {
     ["locationId", locationId],
     ["positionId", positionId],
   ] as const) {
-    if (value && !uuidV7Pattern.test(value)) {
+    if (value && !isUuidV7(value)) {
       return NextResponse.json<ErrorResponse>(
         {
           success: false,
@@ -92,7 +91,7 @@ export async function GET(request: NextRequest) {
     ["experience", experiences],
     ["project", projects],
   ] as const) {
-    if (values.some((value) => !uuidV7Pattern.test(value))) {
+    if (values.some((value) => !isUuidV7(value))) {
       return NextResponse.json<ErrorResponse>(
         {
           success: false,
@@ -226,18 +225,18 @@ export async function GET(request: NextRequest) {
     );
 
     const results = result.rows.map((row) => ({
-        id: row.id,
-        employeeId: row.employee_id,
-        lastName: row.last_name,
-        firstName: row.first_name,
-        department: row.department,
-        location: row.location,
-        position: row.position,
-        email: row.email,
-        photoUrl: row.photo_url,
-        skills: row.skills,
-        credentials: row.credentials,
-      }));
+      id: row.id,
+      employeeId: row.employee_id,
+      lastName: row.last_name,
+      firstName: row.first_name,
+      department: row.department,
+      location: row.location,
+      position: row.position,
+      email: row.email,
+      photoUrl: row.photo_url,
+      skills: row.skills,
+      credentials: row.credentials,
+    }));
 
     return NextResponse.json({ totalCount, page, perPage, totalPages, results });
   } catch (error) {

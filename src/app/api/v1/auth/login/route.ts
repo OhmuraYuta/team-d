@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
     // JWT 発行
     const token = await signJwt({
       id: user.id,
-      employeeId: user.login_id,
+      login_id: user.login_id,
       role: user.role,
     });
 

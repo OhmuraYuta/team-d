@@ -68,7 +68,8 @@ describe("[4.1] POST /auth/login 成功時", () => {
     const payload = decodeJwt(token);
 
     expect(payload.id).toBe(id);
-    expect(Object.values(payload)).toContain("EMP001");
+    expect(payload.login_id).toBe("EMP001");
+    expect(payload.employeeId).toBeUndefined();
     expect(payload.role).toBe("EMPLOYEE");
     const text = JSON.stringify(payload).toLowerCase();
     expect(text).not.toContain("password");

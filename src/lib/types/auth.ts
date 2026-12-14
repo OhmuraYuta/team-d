@@ -47,6 +47,6 @@ export interface ErrorResponse {
 
 export interface JwtCustomPayload {
   id: string;
-  employeeId: string;
+  login_id: string;
   role: Role;
 }
