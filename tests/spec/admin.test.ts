@@ -354,6 +354,19 @@ describe("[4.4] DELETE /admin/employees/:id（削除）", () => {
     );
     expect((await remove(employeeId)).status).toBe(204);
   });
+
+  it("ログイン中の管理者自身は削除できず 400 を返す", async () => {
+    const adminId = (await pool.query("SELECT id FROM employees WHERE login_id='ADM001'")).rows[0]
+      .id as string;
+    const before = await employeeCount();
+    expect((await remove(adminId)).status).toBe(400);
+    expect(await employeeCount()).toBe(before);
+  });
+
+  it("存在しないUUIDは 404、不正なIDは 400 を返す", async () => {
+    expect((await remove(uuidv7())).status).toBe(404);
+    expect((await remove("invalid-id")).status).toBe(400);
+  });
 });
 
 // ---------------------------------------------------------------------------
