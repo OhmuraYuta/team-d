@@ -1,5 +1,6 @@
 // 社員検索まわりの部品（トップ画面で使用）。
 export {
+  DEFAULT_LIMIT,
   EMPTY_SEARCH_FORM,
   LIMIT_OPTIONS,
   consumeHomeStatusMessage,

@@ -268,6 +268,19 @@ describe("管理者社員登録・更新API (experiences / projects)", () => {
 });
 
 describe("検索フォーム URL 変換ヘルパー (search-form)", () => {
+  it("limit 未指定時はデフォルト20件となり、20件のときは URL クエリから省略される", () => {
+    expect(readHomeSearch(new URLSearchParams())).toEqual({
+      params: {},
+      page: 1,
+      limit: 20,
+    });
+    expect(readHomeSearch(new URLSearchParams("limit=999")).limit).toBe(20);
+
+    expect(writeHomeSearch({ params: {}, page: 1, limit: 20 })).toBe("");
+    expect(writeHomeSearch({ params: {}, page: 1, limit: 50 })).toBe("limit=50");
+    expect(readHomeSearch(new URLSearchParams("limit=50")).limit).toBe(50);
+  });
+
   it("複数選択配列 (skill / credential / experience / project) をURLクエリと相互変換できる", () => {
     const s1 = uuidv7();
     const s2 = uuidv7();
