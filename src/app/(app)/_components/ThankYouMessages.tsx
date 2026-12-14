@@ -195,7 +195,7 @@ function SenderPhoto({ src, className }: { src: string | null | undefined; class
 }
 
 /** 横に流す速さ（px/秒）と、繰り返しの間の余白（px） */
-const MARQUEE_SPEED = 30;
+const MARQUEE_SPEED = 20;
 const MARQUEE_GAP = 32;
 
 /**
