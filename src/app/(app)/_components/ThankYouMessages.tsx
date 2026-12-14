@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * ありがとうメッセージ（AI_SPECIFICATION.md 5.2 / Figmaデザイン準拠）。
- * PC: 最新5件を横並びのセルで表示。スマホ: 1件ずつ + ドットインジケータ。
+ * PC: 最新5件を横並びのセルで表示。スマホ: 1件ずつ横にスライドで切り替え + ドットインジケータ。
  * 仕様書どおりフェードインのマイクロアニメーションを伴って表示する。
  * 送信者の顔写真を表示し、枠に収まらない長い本文は横に流す。
  */
@@ -18,6 +18,8 @@ const MAX_MESSAGES = 5;
 export function ThankYouMessages() {
   const [messages, setMessages] = useState<ThankYouMessage[] | null>(null);
   const [current, setCurrent] = useState(0);
+  // スマホの横スライド（スクロールスナップ）の枠
+  const slidesRef = useRef<HTMLUListElement>(null);
   // 送信者ID → 顔写真URL（APIが senderPhotoUrl を返さない間、社員詳細から取得する）
   const [senderPhotos, setSenderPhotos] = useState<Record<string, string | null>>({});
 
@@ -57,6 +59,22 @@ export function ThankYouMessages() {
   const photoOf = (m: ThankYouMessage) =>
     m.senderPhotoUrl !== undefined ? m.senderPhotoUrl : senderPhotos[m.senderId];
 
+  /** スライド位置から今のメッセージ番号を求め、ドットに反映する */
+  const handleSlideScroll = () => {
+    const el = slidesRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const index = Math.round(el.scrollLeft / el.clientWidth);
+    setCurrent(Math.min(Math.max(index, 0), shown.length - 1));
+  };
+
+  /** ドットのタップで、そのメッセージまでスライドする */
+  const slideTo = (index: number) => {
+    const el = slidesRef.current;
+    if (!el) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ left: index * el.clientWidth, behavior: reduceMotion ? "auto" : "smooth" });
+  };
+
   return (
     <section className="rounded-lg border border-input bg-card shadow-card">
       <div className="flex items-center justify-between px-3 py-2.5">
@@ -87,14 +105,22 @@ export function ThankYouMessages() {
             ))}
           </ul>
 
-          {/* スマホ: 1件ずつ + ドット */}
+          {/* スマホ: 横にスライドして1件ずつ切り替え（指に付いて動き、1件分で止まる） + ドット */}
           <div className="border-t border-input lg:hidden">
-            <div
-              className="flex h-[64px] animate-fade-in items-center gap-5 px-4"
-              key={shown[current]?.id}
+            <ul
+              ref={slidesRef}
+              onScroll={handleSlideScroll}
+              className="flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden"
             >
-              <MessageCell message={shown[current]} photoUrl={photoOf(shown[current])} />
-            </div>
+              {shown.map((m) => (
+                <li
+                  key={m.id}
+                  className="flex h-[64px] w-full shrink-0 animate-fade-in snap-center snap-always items-center gap-5 px-4"
+                >
+                  <MessageCell message={m} photoUrl={photoOf(m)} />
+                </li>
+              ))}
+            </ul>
             <div className="flex items-center justify-center gap-2 pb-2.5">
               {shown.map((m, i) => (
                 <button
@@ -102,7 +128,7 @@ export function ThankYouMessages() {
                   type="button"
                   aria-label={`${i + 1}件目のメッセージを表示`}
                   aria-current={i === current}
-                  onClick={() => setCurrent(i)}
+                  onClick={() => slideTo(i)}
                   className={cn(
                     "size-2 rounded-full transition",
                     i === current ? "bg-primary" : "bg-input"
