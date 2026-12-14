@@ -66,6 +66,7 @@ export async function proxy(request: NextRequest) {
       if (
         cookieToken ||
         pathname === "/api/v1/auth/me" ||
+        pathname === "/api/v1/auth/password" ||
         pathname === "/api/v1/employees/me/profile"
       ) {
         clearTokenCookie(response);

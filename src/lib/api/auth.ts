@@ -1,7 +1,14 @@
 // 認証系API（AI_SPECIFICATION.md 4.1）
-import type { AuthUser, ErrorResponse, LoginRequest, LoginSuccessResponse } from "@/lib/types";
-import { API_BASE, USE_MOCK, withMock } from "./client";
-import { mockLogin } from "./mock/handlers";
+import type {
+  AuthUser,
+  ChangeMyPasswordInput,
+  ErrorResponse,
+  LoginRequest,
+  LoginSuccessResponse,
+  PasswordChangeResponse,
+} from "@/lib/types";
+import { API_BASE, USE_MOCK, apiFetch, withMock } from "./client";
+import { mockChangeMyPassword, mockLogin } from "./mock/handlers";
 
 /**
  * POST /auth/login
@@ -47,4 +54,22 @@ export async function logout(): Promise<void> {
   await fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" }).catch(() => {
     /* 通信エラー時もクライアント側のログアウト処理は続行する */
   });
+}
+
+/**
+ * PUT /auth/password
+ * ログイン中ユーザー自身のパスワードを変更する。
+ */
+export async function changeMyPassword(
+  input: ChangeMyPasswordInput,
+  mockUserId?: string
+): Promise<PasswordChangeResponse> {
+  return withMock(
+    () => mockChangeMyPassword(mockUserId ?? "", input),
+    () =>
+      apiFetch<PasswordChangeResponse>("/auth/password", {
+        method: "PUT",
+        body: JSON.stringify(input),
+      })
+  );
 }

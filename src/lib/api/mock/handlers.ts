@@ -3,10 +3,12 @@
 
 import { uuidv7 } from "uuidv7";
 import type {
+  AdminChangePasswordInput,
   AdminEmployeeDetail,
   AdminEmployeeRow,
   AdminMasterMutationResponse,
   AuthUser,
+  ChangeMyPasswordInput,
   EmployeeDetail,
   EmployeeInput,
   EmployeeSearchParams,
@@ -20,11 +22,13 @@ import type {
   MasterType,
   MyProfileUpdateInput,
   MyProfileUpdateResponse,
+  PasswordChangeResponse,
   SendMessageRequest,
   SendMessageResponse,
   ThankYouMessage,
 } from "@/lib/types";
 import { getMasterConfig, MASTER_NAME_MAX_LENGTH } from "@/lib/masters";
+import { validateNewPassword } from "@/lib/password";
 import { ApiError } from "../client";
 import {
   credentialById,
@@ -181,6 +185,58 @@ export function mockLogin(req: LoginRequest): LoginSuccessResponse | ErrorRespon
     };
   }
   return { success: true, user: toAuthUser(emp) };
+}
+
+export function mockChangeMyPassword(
+  userId: string,
+  input: ChangeMyPasswordInput
+): PasswordChangeResponse {
+  const emp = mockEmployees.find((e) => e.id === userId);
+  if (!emp) {
+    throw new ApiError(401, {
+      success: false,
+      error: "UNAUTHORIZED",
+      message: "認証が必要です。ログインしてください。",
+    });
+  }
+  if (emp.isLocked) {
+    throw new ApiError(403, {
+      success: false,
+      error: "ACCOUNT_LOCKED",
+      message: "アカウントがロックされています。管理者に問い合わせてください。",
+    });
+  }
+  if (!input.currentPassword) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: "現在のパスワードを入力してください。",
+    });
+  }
+  const passwordError = validateNewPassword(input.newPassword);
+  if (passwordError) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: passwordError,
+    });
+  }
+  if (emp.password !== input.currentPassword) {
+    throw new ApiError(400, {
+      success: false,
+      error: "INVALID_CURRENT_PASSWORD",
+      message: "現在のパスワードが正しくありません。",
+    });
+  }
+  if (input.currentPassword === input.newPassword) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: "新しいパスワードは現在のパスワードと異なるものを指定してください。",
+    });
+  }
+  emp.password = input.newPassword;
+  return { success: true, message: "パスワードを変更しました。" };
 }
 
 // ---- 社員検索・詳細 ----
@@ -342,6 +398,30 @@ export function mockUnlockUser(id: string): { success: boolean } {
     emp.failedAttempts = 0;
   }
   return { success: Boolean(emp) };
+}
+
+export function mockAdminChangePassword(
+  id: string,
+  input: AdminChangePasswordInput
+): PasswordChangeResponse {
+  const passwordError = validateNewPassword(input.newPassword);
+  if (passwordError) {
+    throw new ApiError(400, {
+      success: false,
+      error: "BAD_REQUEST",
+      message: passwordError,
+    });
+  }
+  const emp = mockEmployees.find((e) => e.id === id);
+  if (!emp) {
+    throw new ApiError(404, {
+      success: false,
+      error: "NOT_FOUND",
+      message: "指定された社員が見つかりません。",
+    });
+  }
+  emp.password = input.newPassword;
+  return { success: true, message: "パスワードを変更しました。" };
 }
 
 function getMockMasterStore(type: MasterType): {
