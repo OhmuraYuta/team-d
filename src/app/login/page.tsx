@@ -18,8 +18,6 @@ import { useAuth } from "@/lib/auth-context";
 export default function LoginPage() {
   const router = useRouter();
   const { signIn } = useAuth();
-  const [employeeId, setEmployeeId] = useState("");
-  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -27,13 +25,18 @@ export default function LoginPage() {
   /** 失敗時: エラーを出し、パスワードだけ空にして入力し直せるようにする */
   function fail(message: string) {
     setError(message);
-    setPassword("");
-    passwordRef.current?.focus();
+    if (passwordRef.current) {
+      passwordRef.current.value = "";
+      passwordRef.current.focus();
+    }
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (submitting) return;
+    const formData = new FormData(e.currentTarget);
+    const employeeId = String(formData.get("employeeId") ?? "");
+    const password = String(formData.get("password") ?? "");
     setSubmitting(true);
     try {
       const res = await login({ employeeId, password });
@@ -74,6 +77,7 @@ export default function LoginPage() {
       {/* 右：ログインカード */}
       <div className="relative z-10 w-full max-w-[360px] lg:max-w-[440px]">
         <form
+          method="post"
           onSubmit={handleSubmit}
           className="flex flex-col gap-6 rounded-lg bg-card px-8 py-10 shadow-card sm:px-10"
         >
@@ -84,13 +88,13 @@ export default function LoginPage() {
               <Input
                 id="employeeId"
                 name="employeeId"
+                type="text"
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder="社員IDを入力してください"
-                value={employeeId}
-                onChange={(e) => {
-                  setEmployeeId(e.target.value);
-                  setError(null);
-                }}
+                onChange={() => setError(null)}
                 aria-invalid={error !== null}
                 aria-describedby={error ? "login-error" : undefined}
                 className="aria-invalid:border-destructive"
@@ -105,11 +109,7 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 placeholder="パスワードを入力してください"
                 ref={passwordRef}
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError(null);
-                }}
+                onChange={() => setError(null)}
                 aria-invalid={error !== null}
                 aria-describedby={error ? "login-error" : undefined}
                 className="aria-invalid:border-destructive"
