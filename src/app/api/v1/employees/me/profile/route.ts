@@ -3,6 +3,7 @@ import type { QueryResultRow } from "pg";
 import { getAuthUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { clearTokenCookie } from "@/lib/jwt";
+import { logOperation } from "@/lib/operation-log";
 import type { ErrorResponse } from "@/lib/types/auth";
 
 interface EmployeeLockRow extends QueryResultRow {
@@ -159,6 +160,19 @@ export async function PATCH(request: NextRequest) {
     }
 
     const row = updated.rows[0];
+    const updatedFields: string[] = [];
+    if (hasSelfPR) updatedFields.push("selfPR");
+    if (hasHobbyInfo) updatedFields.push("hobbyInfo");
+    logOperation(request, {
+      action: "EMPLOYEE_PROFILE_UPDATE",
+      result: "SUCCESS",
+      status: 200,
+      actor: { id: jwtUser.id, loginId: jwtUser.login_id, role: jwtUser.role },
+      targetType: "employee",
+      targetId: jwtUser.id,
+      metadata: { updatedFields },
+    });
+
     return NextResponse.json<ProfileSuccessResponse>(
       {
         success: true,

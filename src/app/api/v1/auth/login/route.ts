@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { query } from "@/lib/db";
 import { setTokenCookie, signJwt } from "@/lib/jwt";
+import { logOperation } from "@/lib/operation-log";
 import {
   AuthUser,
   ErrorResponse,
@@ -68,6 +69,13 @@ export async function POST(request: NextRequest) {
     );
 
     if (userResult.rows.length === 0) {
+      logOperation(request, {
+        action: "AUTH_LOGIN_FAILURE",
+        result: "FAILURE",
+        status: 401,
+        actor: { loginId: employeeId },
+        metadata: { reason: "USER_NOT_FOUND" },
+      });
       return NextResponse.json<ErrorResponse>(
         {
           success: false,
@@ -82,6 +90,15 @@ export async function POST(request: NextRequest) {
 
     // アカウントロック確認
     if (user.is_locked) {
+      logOperation(request, {
+        action: "AUTH_LOCKED_ACCESS",
+        result: "DENIED",
+        status: 403,
+        actor: { id: user.id, loginId: user.login_id, role: user.role },
+        targetType: "employee",
+        targetId: user.id,
+        metadata: { reason: "ACCOUNT_LOCKED" },
+      });
       return NextResponse.json<ErrorResponse>(
         {
           success: false,
@@ -123,6 +140,19 @@ export async function POST(request: NextRequest) {
       const updated = updateResult.rows[0];
 
       if (updated.is_locked) {
+        logOperation(request, {
+          action: "AUTH_ACCOUNT_LOCKED",
+          result: "FAILURE",
+          status: 403,
+          actor: { id: user.id, loginId: user.login_id, role: user.role },
+          targetType: "employee",
+          targetId: user.id,
+          metadata: {
+            reason: "MAX_FAILED_ATTEMPTS_REACHED",
+            failedAttempts: updated.failed_attempts,
+            maxFailedAttempts: maxAttempts,
+          },
+        });
         return NextResponse.json<ErrorResponse>(
           {
             success: false,
@@ -132,6 +162,18 @@ export async function POST(request: NextRequest) {
           { status: 403 }
         );
       } else {
+        logOperation(request, {
+          action: "AUTH_LOGIN_FAILURE",
+          result: "FAILURE",
+          status: 401,
+          actor: { id: user.id, loginId: user.login_id, role: user.role },
+          targetType: "employee",
+          targetId: user.id,
+          metadata: {
+            reason: "INVALID_PASSWORD",
+            failedAttempts: updated.failed_attempts,
+          },
+        });
         return NextResponse.json<ErrorResponse>(
           {
             success: false,
@@ -175,6 +217,15 @@ export async function POST(request: NextRequest) {
       },
       { status: 200 }
     );
+
+    logOperation(request, {
+      action: "AUTH_LOGIN_SUCCESS",
+      result: "SUCCESS",
+      status: 200,
+      actor: { id: user.id, loginId: user.login_id, role: user.role },
+      targetType: "employee",
+      targetId: user.id,
+    });
 
     // HttpOnly Cookie の設定
     return setTokenCookie(response, token);

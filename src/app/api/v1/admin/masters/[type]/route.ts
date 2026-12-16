@@ -4,6 +4,7 @@ import { uuidv7 } from "uuidv7";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { getMasterConfig, MASTER_NAME_MAX_LENGTH } from "@/lib/masters";
+import { logOperation } from "@/lib/operation-log";
 import type { ErrorResponse } from "@/lib/types/auth";
 
 interface MasterRow extends QueryResultRow {
@@ -79,10 +80,28 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ty
       [id, name]
     );
 
+    const createdItem = result.rows[0];
+    logOperation(request, {
+      action: "ADMIN_MASTER_CREATE",
+      result: "SUCCESS",
+      status: 201,
+      actor: {
+        id: authResult.user.id,
+        loginId: authResult.user.login_id,
+        role: authResult.user.role,
+      },
+      targetType: `master_${config.table}`,
+      targetId: createdItem.id,
+      metadata: {
+        masterType: config.table,
+        name: createdItem.name,
+      },
+    });
+
     return NextResponse.json(
       {
         success: true,
-        item: result.rows[0],
+        item: createdItem,
         message: `${config.label}を登録しました。`,
       },
       { status: 201 }

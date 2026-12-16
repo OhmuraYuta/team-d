@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { uuidv7 } from "uuidv7";
 import { pool, query } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { logOperation } from "@/lib/operation-log";
 import { ErrorResponse } from "@/lib/types/auth";
 import {
   EmployeeCreateInput,
@@ -452,6 +453,23 @@ export async function POST(request: NextRequest) {
         );
       }
     }
+
+    logOperation(request, {
+      action: "ADMIN_EMPLOYEE_CREATE",
+      result: "SUCCESS",
+      status: 201,
+      actor: {
+        id: authResult.user.id,
+        loginId: authResult.user.login_id,
+        role: authResult.user.role,
+      },
+      targetType: "employee",
+      targetId: newEmployeeId,
+      metadata: {
+        employeeLoginId: loginId.trim(),
+        role,
+      },
+    });
 
     return NextResponse.json<EmployeeCreateResponse>(
       {

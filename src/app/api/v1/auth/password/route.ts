@@ -4,6 +4,7 @@ import type { QueryResultRow } from "pg";
 import { getAuthUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { clearTokenCookie } from "@/lib/jwt";
+import { logOperation } from "@/lib/operation-log";
 import { validateNewPassword } from "@/lib/password";
 import type { ErrorResponse, PasswordChangeSuccessResponse } from "@/lib/types/auth";
 
@@ -53,6 +54,12 @@ function lockedWithClearedCookie(): NextResponse<ErrorResponse> {
 export async function PUT(request: NextRequest) {
   const jwtUser = await getAuthUser(request);
   if (!jwtUser) {
+    logOperation(request, {
+      action: "AUTH_UNAUTHORIZED",
+      result: "DENIED",
+      status: 401,
+      metadata: { reason: "MISSING_OR_INVALID_TOKEN" },
+    });
     return unauthorizedWithClearedCookie();
   }
 
@@ -62,10 +69,26 @@ export async function PUT(request: NextRequest) {
       [jwtUser.id]
     );
     if (authCheck.rows.length === 0) {
+      logOperation(request, {
+        action: "AUTH_UNAUTHORIZED",
+        result: "DENIED",
+        status: 401,
+        actor: { id: jwtUser.id, loginId: jwtUser.login_id, role: jwtUser.role },
+        metadata: { reason: "ACCOUNT_NOT_FOUND" },
+      });
       return unauthorizedWithClearedCookie();
     }
     const employee = authCheck.rows[0];
     if (employee.is_locked) {
+      logOperation(request, {
+        action: "AUTH_LOCKED_ACCESS",
+        result: "DENIED",
+        status: 403,
+        actor: { id: jwtUser.id, loginId: jwtUser.login_id, role: jwtUser.role },
+        targetType: "employee",
+        targetId: jwtUser.id,
+        metadata: { reason: "ACCOUNT_LOCKED" },
+      });
       return lockedWithClearedCookie();
     }
 
@@ -98,6 +121,15 @@ export async function PUT(request: NextRequest) {
 
     const isCurrentValid = await bcrypt.compare(currentPassword, employee.password_hash);
     if (!isCurrentValid) {
+      logOperation(request, {
+        action: "AUTH_PASSWORD_CHANGE",
+        result: "FAILURE",
+        status: 400,
+        actor: { id: jwtUser.id, loginId: jwtUser.login_id, role: jwtUser.role },
+        targetType: "employee",
+        targetId: jwtUser.id,
+        metadata: { reason: "INVALID_CURRENT_PASSWORD" },
+      });
       return badRequest("現在のパスワードが正しくありません。", "INVALID_CURRENT_PASSWORD");
     }
 
@@ -118,6 +150,15 @@ export async function PUT(request: NextRequest) {
     if (updated.rows.length === 0) {
       return unauthorizedWithClearedCookie();
     }
+
+    logOperation(request, {
+      action: "AUTH_PASSWORD_CHANGE",
+      result: "SUCCESS",
+      status: 200,
+      actor: { id: jwtUser.id, loginId: jwtUser.login_id, role: jwtUser.role },
+      targetType: "employee",
+      targetId: jwtUser.id,
+    });
 
     return NextResponse.json<PasswordChangeSuccessResponse>(
       {

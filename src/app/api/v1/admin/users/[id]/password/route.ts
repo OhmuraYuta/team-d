@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { logOperation } from "@/lib/operation-log";
 import { validateNewPassword } from "@/lib/password";
 import type { ErrorResponse, PasswordChangeSuccessResponse } from "@/lib/types/auth";
 import { isUuidV7 } from "@/lib/uuid";
@@ -71,6 +72,19 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         { status: 404 }
       );
     }
+
+    logOperation(request, {
+      action: "ADMIN_USER_PASSWORD_CHANGE",
+      result: "SUCCESS",
+      status: 200,
+      actor: {
+        id: authResult.user.id,
+        loginId: authResult.user.login_id,
+        role: authResult.user.role,
+      },
+      targetType: "employee",
+      targetId: id,
+    });
 
     return NextResponse.json<PasswordChangeSuccessResponse>(
       {

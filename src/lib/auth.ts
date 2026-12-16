@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { QueryResultRow } from "pg";
 import { query } from "./db";
 import { clearTokenCookie, TOKEN_COOKIE_NAME, VerifiedJwtPayload, verifyJwt } from "./jwt";
+import { logOperation } from "./operation-log";
 import { ErrorResponse, JwtCustomPayload, Role } from "./types/auth";
 import { isUuidV7 } from "./uuid";
 
@@ -74,21 +75,10 @@ export async function getAuthUser(request: NextRequest): Promise<VerifiedJwtPayl
   }
 
   if (!token) {
-    console.warn(
-      "[Auth] No token found in Cookie or Authorization header. AuthHeader:",
-      request.headers.get("authorization")
-    );
     return null;
   }
 
-  const verified = await verifyJwt(token);
-  if (!verified) {
-    console.warn(
-      "[Auth] Token verification failed for token:",
-      token.length > 20 ? token.substring(0, 15) + "..." : token
-    );
-  }
-  return verified;
+  return verifyJwt(token);
 }
 
 export type AuthResult =
@@ -104,6 +94,12 @@ export async function requireAdmin(request: NextRequest): Promise<AuthResult> {
   const jwtUser = await getAuthUser(request);
 
   if (!jwtUser) {
+    logOperation(request, {
+      action: "AUTH_UNAUTHORIZED",
+      result: "DENIED",
+      status: 401,
+      metadata: { reason: "MISSING_OR_INVALID_TOKEN" },
+    });
     return {
       user: null,
       errorResponse: NextResponse.json<ErrorResponse>(
@@ -119,6 +115,13 @@ export async function requireAdmin(request: NextRequest): Promise<AuthResult> {
 
   const account = await resolveActiveAccount(jwtUser);
   if (account.status === "not_found") {
+    logOperation(request, {
+      action: "AUTH_UNAUTHORIZED",
+      result: "DENIED",
+      status: 401,
+      actor: { id: jwtUser.id, loginId: jwtUser.login_id, role: jwtUser.role },
+      metadata: { reason: "ACCOUNT_NOT_FOUND" },
+    });
     const response = NextResponse.json<ErrorResponse>(
       {
         success: false,
@@ -132,6 +135,13 @@ export async function requireAdmin(request: NextRequest): Promise<AuthResult> {
   }
 
   if (account.status === "locked") {
+    logOperation(request, {
+      action: "AUTH_LOCKED_ACCESS",
+      result: "DENIED",
+      status: 403,
+      actor: { id: jwtUser.id, loginId: jwtUser.login_id, role: jwtUser.role },
+      metadata: { reason: "ACCOUNT_LOCKED" },
+    });
     const response = NextResponse.json<ErrorResponse>(
       {
         success: false,
@@ -145,6 +155,13 @@ export async function requireAdmin(request: NextRequest): Promise<AuthResult> {
   }
 
   if (account.user.role !== "ADMIN") {
+    logOperation(request, {
+      action: "AUTH_FORBIDDEN",
+      result: "DENIED",
+      status: 403,
+      actor: { id: account.user.id, loginId: account.user.login_id, role: account.user.role },
+      metadata: { reason: "ADMIN_REQUIRED" },
+    });
     return {
       user: null,
       errorResponse: NextResponse.json<ErrorResponse>(

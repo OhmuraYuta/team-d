@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { QueryResultRow } from "pg";
 import { requireAdmin } from "@/lib/auth";
 import { pool, query } from "@/lib/db";
+import { logOperation } from "@/lib/operation-log";
 import { ErrorResponse, Role } from "@/lib/types/auth";
 import { EmployeeProjectInput } from "@/lib/types/employee";
 import { EmployeeFormError, parseEmployeeRequest } from "@/lib/api/employee-form";
@@ -527,6 +528,24 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         await removeEmployeePhoto(previousPhotoUrl);
       }
     }
+    const updatedFields = Object.keys(rawBody);
+    if (photo && !updatedFields.includes("photo")) {
+      updatedFields.push("photo");
+    }
+    logOperation(request, {
+      action: "ADMIN_EMPLOYEE_UPDATE",
+      result: "SUCCESS",
+      status: 200,
+      actor: {
+        id: authResult.user.id,
+        loginId: authResult.user.login_id,
+        role: authResult.user.role,
+      },
+      targetType: "employee",
+      targetId: id,
+      metadata: { updatedFields },
+    });
+
     return NextResponse.json({ success: true, id, message: "社員情報を更新しました。" });
   } catch (error) {
     await client.query("ROLLBACK");
@@ -581,8 +600,8 @@ export async function DELETE(
     await client.query("BEGIN");
 
     // 社員行をロックし、削除対象へのメッセージ追加との競合を防ぐ。
-    const employee = await client.query(
-      "SELECT id, photo_url FROM employees WHERE id = $1 FOR UPDATE",
+    const employee = await client.query<{ id: string; login_id: string; photo_url: string | null }>(
+      "SELECT id, login_id, photo_url FROM employees WHERE id = $1 FOR UPDATE",
       [id]
     );
     if (employee.rowCount === 0) {
@@ -592,6 +611,7 @@ export async function DELETE(
         { status: 404 }
       );
     }
+    const deletedLoginId = employee.rows[0].login_id;
     deletedPhotoUrl = employee.rows[0].photo_url;
 
     await client.query("DELETE FROM thank_you_messages WHERE sender_id = $1 OR receiver_id = $1", [
@@ -600,6 +620,20 @@ export async function DELETE(
     await client.query("DELETE FROM employees WHERE id = $1", [id]);
     await client.query("COMMIT");
     await removeEmployeePhoto(deletedPhotoUrl);
+
+    logOperation(request, {
+      action: "ADMIN_EMPLOYEE_DELETE",
+      result: "SUCCESS",
+      status: 204,
+      actor: {
+        id: authResult.user.id,
+        loginId: authResult.user.login_id,
+        role: authResult.user.role,
+      },
+      targetType: "employee",
+      targetId: id,
+      metadata: { deletedLoginId },
+    });
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {

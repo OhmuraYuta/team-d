@@ -3,6 +3,7 @@ import type { QueryResultRow } from "pg";
 import { requireAdmin } from "@/lib/auth";
 import { pool, query } from "@/lib/db";
 import { getMasterConfig, MASTER_NAME_MAX_LENGTH } from "@/lib/masters";
+import { logOperation } from "@/lib/operation-log";
 import type { ErrorResponse } from "@/lib/types/auth";
 import { isUuidV7 } from "@/lib/uuid";
 
@@ -89,9 +90,27 @@ export async function PUT(
       return notFound(`指定された${config.label}が見つかりません。`);
     }
 
+    const updatedItem = result.rows[0];
+    logOperation(request, {
+      action: "ADMIN_MASTER_UPDATE",
+      result: "SUCCESS",
+      status: 200,
+      actor: {
+        id: authResult.user.id,
+        loginId: authResult.user.login_id,
+        role: authResult.user.role,
+      },
+      targetType: `master_${config.table}`,
+      targetId: updatedItem.id,
+      metadata: {
+        masterType: config.table,
+        name: updatedItem.name,
+      },
+    });
+
     return NextResponse.json({
       success: true,
-      item: result.rows[0],
+      item: updatedItem,
       message: `${config.label}を更新しました。`,
     });
   } catch (error: unknown) {
@@ -139,14 +158,15 @@ export async function DELETE(
   try {
     await client.query("BEGIN");
 
-    const existing = await client.query<{ id: string }>(
-      `SELECT id FROM ${config.table} WHERE id = $1 FOR UPDATE`,
+    const existing = await client.query<MasterRow>(
+      `SELECT id, name FROM ${config.table} WHERE id = $1 FOR UPDATE`,
       [id]
     );
     if (existing.rows.length === 0) {
       await client.query("ROLLBACK");
       return notFound(`指定された${config.label}が見つかりません。`);
     }
+    const deletedName = existing.rows[0].name;
 
     const usedByLabels: string[] = [];
     for (const ref of config.references) {
@@ -173,6 +193,23 @@ export async function DELETE(
 
     await client.query(`DELETE FROM ${config.table} WHERE id = $1`, [id]);
     await client.query("COMMIT");
+
+    logOperation(request, {
+      action: "ADMIN_MASTER_DELETE",
+      result: "SUCCESS",
+      status: 204,
+      actor: {
+        id: authResult.user.id,
+        loginId: authResult.user.login_id,
+        role: authResult.user.role,
+      },
+      targetType: `master_${config.table}`,
+      targetId: id,
+      metadata: {
+        masterType: config.table,
+        name: deletedName,
+      },
+    });
 
     return new NextResponse(null, { status: 204 });
   } catch (error: unknown) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { logOperation } from "@/lib/operation-log";
 import { ErrorResponse } from "@/lib/types/auth";
 
 const DEFAULT_MAX_FAILED_ATTEMPTS = 5;
@@ -90,12 +91,41 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
+    const currentResult = await query<SettingRow>(
+      `SELECT value FROM system_settings WHERE key = 'max_failed_attempts'`
+    );
+    let previousMaxFailedAttempts = DEFAULT_MAX_FAILED_ATTEMPTS;
+    if (currentResult.rows.length > 0) {
+      const parsed = Number(currentResult.rows[0].value);
+      if (Number.isSafeInteger(parsed) && parsed >= 1) {
+        previousMaxFailedAttempts = parsed;
+      }
+    }
+
     await query(
       `INSERT INTO system_settings (key, value)
        VALUES ('max_failed_attempts', $1)
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
       [String(maxFailedAttempts)]
     );
+
+    logOperation(request, {
+      action: "ADMIN_SETTING_MAX_FAILED_ATTEMPTS_UPDATE",
+      result: "SUCCESS",
+      status: 200,
+      actor: {
+        id: authResult.user.id,
+        loginId: authResult.user.login_id,
+        role: authResult.user.role,
+      },
+      targetType: "system_setting",
+      targetId: null,
+      metadata: {
+        key: "max_failed_attempts",
+        before: previousMaxFailedAttempts,
+        after: maxFailedAttempts,
+      },
+    });
 
     return NextResponse.json({
       success: true,

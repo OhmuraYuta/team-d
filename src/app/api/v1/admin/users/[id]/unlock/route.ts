@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { logOperation } from "@/lib/operation-log";
 import { ErrorResponse } from "@/lib/types/auth";
 import { isUuidV7 } from "@/lib/uuid";
 
@@ -42,6 +43,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         { status: 404 }
       );
     }
+
+    logOperation(request, {
+      action: "ADMIN_USER_UNLOCK",
+      result: "SUCCESS",
+      status: 200,
+      actor: {
+        id: authResult.user.id,
+        loginId: authResult.user.login_id,
+        role: authResult.user.role,
+      },
+      targetType: "employee",
+      targetId: id,
+    });
 
     return NextResponse.json({ success: true, message: "アカウントロックを解除しました。" });
   } catch (error) {

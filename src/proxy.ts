@@ -6,6 +6,7 @@ import {
   TOKEN_COOKIE_NAME,
   verifyJwt,
 } from "@/lib/jwt";
+import { logOperation } from "@/lib/operation-log";
 
 function getCorsHeaders(request: NextRequest): Headers {
   const origin = request.headers.get("origin");
@@ -56,6 +57,12 @@ export async function proxy(request: NextRequest) {
     const user = token ? await verifyJwt(token) : null;
 
     if (!user) {
+      logOperation(request, {
+        action: "AUTH_UNAUTHORIZED",
+        result: "DENIED",
+        status: 401,
+        metadata: { reason: token ? "INVALID_OR_EXPIRED_TOKEN" : "MISSING_TOKEN" },
+      });
       const response = NextResponse.json(
         {
           success: false,
@@ -92,6 +99,13 @@ export async function proxy(request: NextRequest) {
     }
 
     if (account.status === "not_found") {
+      logOperation(request, {
+        action: "AUTH_UNAUTHORIZED",
+        result: "DENIED",
+        status: 401,
+        actor: { id: user.id, loginId: user.login_id, role: user.role },
+        metadata: { reason: "ACCOUNT_NOT_FOUND" },
+      });
       const response = NextResponse.json(
         {
           success: false,
@@ -105,6 +119,13 @@ export async function proxy(request: NextRequest) {
     }
 
     if (account.status === "locked") {
+      logOperation(request, {
+        action: "AUTH_LOCKED_ACCESS",
+        result: "DENIED",
+        status: 403,
+        actor: { id: user.id, loginId: user.login_id, role: user.role },
+        metadata: { reason: "ACCOUNT_LOCKED" },
+      });
       const response = NextResponse.json(
         {
           success: false,
@@ -122,6 +143,13 @@ export async function proxy(request: NextRequest) {
     // 管理者専用APIへの一般社員アクセスは proxy.ts で一元的に 403 を返却する（AI_SPECIFICATION.md 6.1）
     const isAdminApiRequest = pathname === "/api/v1/admin" || pathname.startsWith("/api/v1/admin/");
     if (isAdminApiRequest && activeUser.role !== "ADMIN") {
+      logOperation(request, {
+        action: "AUTH_FORBIDDEN",
+        result: "DENIED",
+        status: 403,
+        actor: { id: activeUser.id, loginId: activeUser.login_id, role: activeUser.role },
+        metadata: { reason: "ADMIN_REQUIRED" },
+      });
       const response = NextResponse.json(
         {
           success: false,
@@ -160,6 +188,15 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!verifiedUser) {
+    logOperation(request, {
+      action: "AUTH_UNAUTHORIZED",
+      result: "DENIED",
+      status: 307,
+      metadata: {
+        reason: cookieToken ? "INVALID_OR_EXPIRED_TOKEN" : "MISSING_TOKEN",
+        redirectTo: "/login",
+      },
+    });
     const response = NextResponse.redirect(new URL("/login", request.url));
     if (cookieToken) {
       clearTokenCookie(response);
@@ -176,6 +213,16 @@ export async function proxy(request: NextRequest) {
   }
 
   if (account.status !== "ok") {
+    logOperation(request, {
+      action: account.status === "locked" ? "AUTH_LOCKED_ACCESS" : "AUTH_UNAUTHORIZED",
+      result: "DENIED",
+      status: 307,
+      actor: { id: verifiedUser.id, loginId: verifiedUser.login_id, role: verifiedUser.role },
+      metadata: {
+        reason: account.status === "locked" ? "ACCOUNT_LOCKED" : "ACCOUNT_NOT_FOUND",
+        redirectTo: "/login",
+      },
+    });
     const response = NextResponse.redirect(new URL("/login", request.url));
     clearTokenCookie(response);
     return response;
@@ -187,6 +234,13 @@ export async function proxy(request: NextRequest) {
   const isAdminOnlyPage =
     pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/employees/new";
   if (isAdminOnlyPage && activeUser.role !== "ADMIN") {
+    logOperation(request, {
+      action: "AUTH_FORBIDDEN",
+      result: "DENIED",
+      status: 307,
+      actor: { id: activeUser.id, loginId: activeUser.login_id, role: activeUser.role },
+      metadata: { reason: "ADMIN_REQUIRED", redirectTo: "/" },
+    });
     const response = NextResponse.redirect(new URL("/", request.url));
     return refreshSlidingSessionIfNeeded(response, activeUser);
   }

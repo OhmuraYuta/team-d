@@ -5,6 +5,7 @@ import { getAuthUser, resolveActiveAccount } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { clearTokenCookie } from "@/lib/jwt";
 import { THANK_YOU_MESSAGE_MAX_LENGTH } from "@/lib/messages";
+import { logOperation } from "@/lib/operation-log";
 import type { ErrorResponse } from "@/lib/types/auth";
 import { isUuidV7 } from "@/lib/uuid";
 
@@ -96,6 +97,16 @@ export async function POST(request: NextRequest) {
     if (result.rowCount === 0) {
       return errorResponse("NOT_FOUND", "送信先の社員が見つかりません。", 404);
     }
+
+    logOperation(request, {
+      action: "MESSAGE_SEND",
+      result: "SUCCESS",
+      status: 201,
+      actor: { id: user.id, loginId: user.login_id, role: user.role },
+      targetType: "message",
+      targetId: messageId,
+      metadata: { receiverId },
+    });
 
     return NextResponse.json({ success: true, messageId }, { status: 201 });
   } catch (error) {
