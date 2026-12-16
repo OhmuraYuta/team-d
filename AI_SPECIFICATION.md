@@ -714,3 +714,69 @@ INSERT INTO system_settings (key, value) VALUES ('max_failed_attempts', '5');
 ### 6.2 検索パフォーマンス
 - 社員検索時のインデックス設計（`last_name`, `first_name`, `department_id`, `location_id` へのインデックス付与）。
 - 検索実行時は3秒以内に結果を表示すること（フロントエンドでのローディングアニメーションの表示を必須とする）。
+
+### 6.3 操作ログ（監査ログ）およびログ収集基盤
+セキュリティ監査・不正アクセス検知・障害調査を目的として、操作ログ（監査ログ）を構造化ログとして出力し、本番環境ではセルフホストのログ基盤で回収・保管する。
+
+#### 出力方式と環境構成
+- **出力方式**: アプリケーション（Next.js）は環境を問わず、**標準出力（`stdout`）へ 1イベント = 1行の JSON 構造化ログ**を出力する。データベース（PostgreSQL）上に操作ログ専用テーブルは設けない。
+- **開発環境**: 現行どおり PostgreSQL のみ Docker で起動し、Next.js はホスト側（`npm run dev`）で実行する。操作ログは標準出力（ターミナル）に表示する。
+- **本番環境**: Next.js も Docker コンテナ化し、`docker-compose.prod.yml` 等を用いて以下のセルフホストログ基盤とあわせて稼働させる。
+  - **Grafana Alloy（収集・転送）**: Docker コンテナの `stdout` を監視し、ラベル（`app`, `env` 等）を付与して Loki へ転送する。
+  - **Grafana Loki（保管・検索エンジン）**: Alloy から受信したログを圧縮保存し、LogQL による検索および保持期間に基づく自動削除を担う。
+  - **Grafana（閲覧・可視化・アラート）**: Loki をデータソースとして接続し、ログ検索（Explore）・ダッシュボード可視化・異常検知アラート（短時間のログイン失敗急増等）を提供する。
+- **本番コンテナ運用時の要件**:
+  - Next.js は `output: "standalone"` でのビルドを前提とし、顔写真アップロード先（`public/uploads/employees`）は Docker ボリューム等で永続化する。
+  - Docker コンテナの `stdout` ログファイルがホストディスクを圧迫しないよう、Docker ログドライバにローテーション設定（例: `max-size: "10m"`, `max-file: "3"`）を付与する。
+
+#### 記録対象イベント
+業務・セキュリティ上重要なイベントを対象とし、読み取り・閲覧系 API（社員検索 `GET /employees`、社員詳細 `GET /employees/:id`、フロアマップ・マスタ一覧取得等）は記録対象外とする。
+
+| カテゴリ | 記録箇所 | 対象イベント（`action` 例） |
+| :--- | :--- | :--- |
+| **認証・セキュリティ** | Route Handler / `proxy.ts` | ログイン成功（`AUTH_LOGIN_SUCCESS`）、ログイン失敗（`AUTH_LOGIN_FAILURE`）、アカウントロック発生（`AUTH_ACCOUNT_LOCKED`）、ログアウト（`AUTH_LOGOUT`）、自身のパスワード変更（`AUTH_PASSWORD_CHANGE`）、未認証アクセス（`AUTH_UNAUTHORIZED` / `401`）、権限違反（`AUTH_FORBIDDEN` / `403`）、ロック済みアカウントアクセス（`AUTH_LOCKED_ACCESS` / `403`） |
+| **管理者操作** | Route Handler | 社員新規登録（`ADMIN_EMPLOYEE_CREATE`）、社員更新（`ADMIN_EMPLOYEE_UPDATE`）、社員削除（`ADMIN_EMPLOYEE_DELETE`）、他社員のパスワード変更（`ADMIN_USER_PASSWORD_CHANGE`）、アカウントロック解除（`ADMIN_USER_UNLOCK`）、ログイン失敗許容回数の変更（`ADMIN_SETTING_MAX_FAILED_ATTEMPTS_UPDATE`）、マスタ登録・更新・削除（`ADMIN_MASTER_CREATE` / `ADMIN_MASTER_UPDATE` / `ADMIN_MASTER_DELETE`） |
+| **一般社員の更新系** | Route Handler | 自身のプロフィール更新（`EMPLOYEE_PROFILE_UPDATE`）、ありがとうメッセージ送信（`MESSAGE_SEND`） |
+
+#### JSON ログスキーマ
+各操作ログは以下の項目を含む 1行 JSON 形式で出力する。
+
+```json
+{
+  "timestamp": "2026-12-16T09:52:28.123Z",
+  "level": "info",
+  "logType": "operation",
+  "action": "ADMIN_USER_UNLOCK",
+  "result": "SUCCESS",
+  "actorId": "01907d72-b7b5-7798-8cd3-4927b233a0c2",
+  "actorLoginId": "EMP001",
+  "actorRole": "ADMIN",
+  "targetType": "employee",
+  "targetId": "01907d72-f12a-7abc-bcde-1234567890ab",
+  "method": "POST",
+  "path": "/api/v1/admin/users/01907d72-f12a-7abc-bcde-1234567890ab/unlock",
+  "status": 200,
+  "ip": "192.168.1.10",
+  "userAgent": "Mozilla/5.0 ...",
+  "metadata": {}
+}
+```
+
+- `timestamp`: ISO 8601 形式（UTC）の記録日時。
+- `level`: `info`（正常操作）または `warn`（認証失敗・認可拒否・ロック発生等）。
+- `logType`: 操作ログ識別用の固定値 `"operation"`。
+- `action`: 操作種別コード（上表参照）。
+- `result`: `"SUCCESS"` | `"FAILURE"` | `"DENIED"`。
+- `actorId` / `actorLoginId` / `actorRole`: 操作者の UUIDv7・社員ID・ロール（未認証リクエスト時は `null`、ログイン失敗時は入力された `employeeId` を `actorLoginId` に記録可）。
+- `targetType` / `targetId`: 操作対象のリソース種別（`employee`, `message`, `system_setting`, `master_departments` 等）および対象 UUIDv7（該当なしの場合は `null`）。
+- `method` / `path` / `status`: HTTP メソッド、リクエストパス、HTTP ステータスコード。
+- `ip` / `userAgent`: クライアント IP アドレス（プロキシ経由時は `X-Forwarded-For` を考慮）および User-Agent。
+- `metadata`: 失敗理由コード、更新対象フィールド名一覧、設定変更前後の値など補足情報（任意）。
+
+#### セキュリティ・プライバシーおよび可用性要件
+- **機密情報の出力禁止**: パスワード（平文・ハッシュ）、JWT トークン、`Cookie` ヘッダー、`Authorization` ヘッダーは一切ログへ出力しない（ロガー側でマスキング・除外を強制する）。
+- **業務処理への非影響（Fail-Open）**: ログ出力処理で例外が発生した場合でも本来の API レスポンスを失敗させず、また検索3秒以内のパフォーマンス要件に影響を与えない軽量・非同期な出力とする。
+- **閲覧権限・改ざん防止**: Grafana へのアクセスはシステム管理者のみに制限し、ログは追記専用で保管する。
+
+#### 保持期間（ライフサイクル）
+- Grafana Loki のログ保持期間（`retention_period`）は **1年（365日）** とし、保持期間を経過したログは自動削除する。
