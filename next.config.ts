@@ -6,6 +6,7 @@ const allowedDevOrigins = process.env.ALLOWED_DEV_ORIGINS
   .filter(Boolean);
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   ...(allowedDevOrigins && allowedDevOrigins.length > 0 ? { allowedDevOrigins } : {}),
   async headers() {
     return [

@@ -1,0 +1,72 @@
+// Grafana Alloy 設定: Next.js コンテナの stdout を収集し Loki へ転送する
+
+discovery.docker "app_containers" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.frontier.log_collect=true"]
+  }
+}
+
+discovery.relabel "app_containers" {
+  targets = discovery.docker.app_containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_frontier_app"]
+    target_label  = "app"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_frontier_env"]
+    target_label  = "env"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/?(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+}
+
+loki.source.docker "app_stdout" {
+  host             = "unix:///var/run/docker.sock"
+  targets          = discovery.relabel.app_containers.output
+  relabel_rules    = discovery.relabel.app_containers.rules
+  forward_to       = [loki.process.operation_logs.receiver]
+  refresh_interval = "5s"
+}
+
+loki.process "operation_logs" {
+  // 操作ログ (logType == "operation") の主要属性をラベルとして抽出（高カーディナリティを避け固定語彙のみ）
+  stage.json {
+    expressions = {
+      logType = "logType",
+      level   = "level",
+      action  = "action",
+      result  = "result",
+    }
+  }
+
+  stage.labels {
+    values = {
+      logType = "",
+      level   = "",
+      action  = "",
+      result  = "",
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

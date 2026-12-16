@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "Frontier Operation Logs"
+    orgId: 1
+    folder: "Audit"
+    type: file
+    disableDeletion: false
+    editable: false
+    options:
+      path: /etc/grafana/provisioning/dashboards

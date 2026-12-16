@@ -1,0 +1,87 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: frontier-security-alerts
+    folder: Audit
+    interval: 1m
+    rules:
+      - uid: auth-login-failure-spike
+        title: 短時間のログイン失敗急増
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki
+            model:
+              expr: 'sum(count_over_time({app="team-d", logType="operation", action="AUTH_LOGIN_FAILURE"}[5m]))'
+              queryType: instant
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 10
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    type: last
+                  type: query
+              refId: C
+              type: threshold
+              expression: A
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: "5分以内にログイン失敗が10回を超えました"
+        labels:
+          severity: warning
+
+      - uid: auth-account-locked-detected
+        title: アカウントロック発生検知
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki
+            model:
+              expr: 'sum(count_over_time({app="team-d", logType="operation", action="AUTH_ACCOUNT_LOCKED"}[5m]))'
+              queryType: instant
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    type: last
+                  type: query
+              refId: C
+              type: threshold
+              expression: A
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: "アカウントロックが発生しました"
+        labels:
+          severity: critical
