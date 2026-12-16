@@ -2,13 +2,13 @@ import { NextResponse } from "next/server";
 import { SignJWT, jwtVerify } from "jose";
 import { JwtCustomPayload } from "./types/auth";
 
-const JWT_SECRET = process.env.JWT_SECRET;
-
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET is not set in environment variables");
+function getEncodedSecret(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET is not set in environment variables");
+  }
+  return new TextEncoder().encode(secret);
 }
-
-const encodedSecret = new TextEncoder().encode(JWT_SECRET);
 
 export const TOKEN_COOKIE_NAME = "token";
 export const TOKEN_MAX_AGE_SECONDS = 30 * 60; // 30分 (1800秒)
@@ -31,13 +31,14 @@ export async function signJwt(payload: JwtCustomPayload): Promise<string> {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("30m")
-    .sign(encodedSecret);
+    .sign(getEncodedSecret());
 }
 
 /**
  * JWT トークンを検証し、ペイロードを取り出します
  */
 export async function verifyJwt(token: string): Promise<VerifiedJwtPayload | null> {
+  const encodedSecret = getEncodedSecret();
   try {
     const { payload } = await jwtVerify(token, encodedSecret);
     if (

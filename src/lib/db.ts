@@ -4,25 +4,43 @@ declare global {
   var _postgresPool: Pool | undefined;
 }
 
-const connectionString = process.env.DATABASE_URL;
+let poolInstance: Pool | undefined;
 
-if (!connectionString) {
-  throw new Error("DATABASE_URL is not set in environment variables");
-}
+function getPool(): Pool {
+  if (globalThis._postgresPool) {
+    return globalThis._postgresPool;
+  }
+  if (poolInstance) {
+    return poolInstance;
+  }
 
-export const pool =
-  globalThis._postgresPool ||
-  new Pool({
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL is not set in environment variables");
+  }
+
+  poolInstance = new Pool({
     connectionString,
   });
 
-if (process.env.NODE_ENV !== "production") {
-  globalThis._postgresPool = pool;
+  if (process.env.NODE_ENV !== "production") {
+    globalThis._postgresPool = poolInstance;
+  }
+
+  return poolInstance;
 }
+
+export const pool: Pool = new Proxy({} as Pool, {
+  get(_target, prop) {
+    const instance = getPool();
+    const value = Reflect.get(instance, prop, instance);
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});
 
 export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params?: unknown[]
 ): Promise<QueryResult<T>> {
-  return pool.query<T>(text, params);
+  return getPool().query<T>(text, params);
 }
