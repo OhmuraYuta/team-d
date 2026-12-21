@@ -220,34 +220,75 @@ function deriveExperienceNames(emp: EmployeeSeed): ExperienceName[] {
 function buildFloorSeats(
   location: LocationName,
   floor: string,
-  topLeftCodes: [string, string, string, string] = ["A-01", "A-02", "A-03", "A-04"]
+  topLeftUpperCodes: [string, string, string, string] = ["A-01", "A-02", "A-03", "A-04"],
+  topLeftLowerCodes: [string, string, string, string] = ["A-05", "A-06", "A-07", "A-08"]
 ): SeatTemplate[] {
   return [
-    // 上段左（4席）
-    { location, floor, seatCode: topLeftCodes[0], x: 19, y: 15 },
-    { location, floor, seatCode: topLeftCodes[1], x: 27, y: 15 },
-    { location, floor, seatCode: topLeftCodes[2], x: 35, y: 15 },
-    { location, floor, seatCode: topLeftCodes[3], x: 43, y: 15 },
-    // 上段右（4席）
-    { location, floor, seatCode: "B-01", x: 62, y: 15 },
-    { location, floor, seatCode: "B-02", x: 70, y: 15 },
-    { location, floor, seatCode: "B-03", x: 78, y: 15 },
-    { location, floor, seatCode: "B-04", x: 86, y: 15 },
-    // 中段中央（3席）
-    { location, floor, seatCode: "C-01", x: 43, y: 43 },
-    { location, floor, seatCode: "C-02", x: 50, y: 43 },
-    { location, floor, seatCode: "C-03", x: 57, y: 43 },
-    // 下段左（3席）
+    // A島: 上段左（上側4席 + 下側4席 = 8席）
+    { location, floor, seatCode: topLeftUpperCodes[0], x: 19, y: 14 },
+    { location, floor, seatCode: topLeftUpperCodes[1], x: 27, y: 14 },
+    { location, floor, seatCode: topLeftUpperCodes[2], x: 35, y: 14 },
+    { location, floor, seatCode: topLeftUpperCodes[3], x: 44, y: 14 },
+    { location, floor, seatCode: topLeftLowerCodes[0], x: 19, y: 28 },
+    { location, floor, seatCode: topLeftLowerCodes[1], x: 27, y: 28 },
+    { location, floor, seatCode: topLeftLowerCodes[2], x: 35, y: 28 },
+    { location, floor, seatCode: topLeftLowerCodes[3], x: 44, y: 28 },
+    // B島: 上段右（上側4席 + 下側4席 = 8席）
+    { location, floor, seatCode: "B-01", x: 62, y: 14 },
+    { location, floor, seatCode: "B-02", x: 69, y: 14 },
+    { location, floor, seatCode: "B-03", x: 77, y: 14 },
+    { location, floor, seatCode: "B-04", x: 84, y: 14 },
+    { location, floor, seatCode: "B-05", x: 62, y: 28 },
+    { location, floor, seatCode: "B-06", x: 69, y: 28 },
+    { location, floor, seatCode: "B-07", x: 77, y: 28 },
+    { location, floor, seatCode: "B-08", x: 84, y: 28 },
+    // C島: 中段中央（上側3席 + 下側3席 = 6席）
+    { location, floor, seatCode: "C-01", x: 44, y: 43 },
+    { location, floor, seatCode: "C-02", x: 51, y: 43 },
+    { location, floor, seatCode: "C-03", x: 58, y: 43 },
+    { location, floor, seatCode: "C-04", x: 44, y: 58 },
+    { location, floor, seatCode: "C-05", x: 51, y: 58 },
+    { location, floor, seatCode: "C-06", x: 58, y: 58 },
+    // D島: 下段左（上側4席 + 下側4席 = 8席）
     { location, floor, seatCode: "D-01", x: 19, y: 73 },
     { location, floor, seatCode: "D-02", x: 27, y: 73 },
-    { location, floor, seatCode: "D-03", x: 35, y: 73 },
+    { location, floor, seatCode: "D-03", x: 36, y: 73 },
+    { location, floor, seatCode: "D-04", x: 44, y: 73 },
+    { location, floor, seatCode: "D-05", x: 19, y: 90 },
+    { location, floor, seatCode: "D-06", x: 28, y: 90 },
+    { location, floor, seatCode: "D-07", x: 36, y: 90 },
+    { location, floor, seatCode: "D-08", x: 44, y: 90 },
+    // E島: 下段右（上側4席 + 下側4席 = 8席）
+    { location, floor, seatCode: "E-01", x: 62, y: 73 },
+    { location, floor, seatCode: "E-02", x: 69, y: 73 },
+    { location, floor, seatCode: "E-03", x: 77, y: 73 },
+    { location, floor, seatCode: "E-04", x: 85, y: 73 },
+    { location, floor, seatCode: "E-05", x: 62, y: 90 },
+    { location, floor, seatCode: "E-06", x: 69, y: 90 },
+    { location, floor, seatCode: "E-07", x: 77, y: 90 },
+    { location, floor, seatCode: "E-08", x: 85, y: 90 },
+    // F島: 中段左（上側2席 + 下側2席 = 4席）
+    { location, floor, seatCode: "F-01", x: 6, y: 43 },
+    { location, floor, seatCode: "F-02", x: 13, y: 43 },
+    { location, floor, seatCode: "F-03", x: 6, y: 58 },
+    { location, floor, seatCode: "F-04", x: 13, y: 58 },
+    // G島: 中段右（上側2席 + 下側2席 = 4席）
+    { location, floor, seatCode: "G-01", x: 88, y: 43 },
+    { location, floor, seatCode: "G-02", x: 95, y: 43 },
+    { location, floor, seatCode: "G-03", x: 88, y: 58 },
+    { location, floor, seatCode: "G-04", x: 95, y: 58 },
   ];
 }
 
 const SEAT_TEMPLATES: SeatTemplate[] = [
   ...buildFloorSeats("本社", "1F"),
   ...buildFloorSeats("本社", "2F"),
-  ...buildFloorSeats("技術センター", "3F", ["A-12", "A-13", "A-14", "A-15"]),
+  ...buildFloorSeats(
+    "技術センター",
+    "3F",
+    ["A-12", "A-13", "A-14", "A-15"],
+    ["A-16", "A-17", "A-18", "A-19"]
+  ),
   ...buildFloorSeats("技術センター", "4F"),
   ...buildFloorSeats("大阪支社", "1F"),
 ];
