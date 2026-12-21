@@ -94,4 +94,49 @@ describe("ありがとうメッセージタイムライン UI (TC-MSG-001, TC-MS
     });
     expect(container.querySelector("script")).toBeNull();
   });
+
+  it("送った人（写真・名前）と受け取った人の名前が、それぞれの社員詳細へのリンクになる", async () => {
+    const senderId = "01907d72-f12a-7abc-bcde-1234567890ab";
+    const receiverId = "01907d72-b7b5-7798-8cd3-4927b233a0c2";
+    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/messages/latest")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                id: "01907d73-12ab-7cde-8901-abcdef012345",
+                senderId,
+                senderName: "青木 大隼",
+                receiverId,
+                receiverName: "大村 悠太",
+                content: "ありがとうございました",
+                createdAt: "2026-12-14T10:00:00Z",
+              },
+            ]),
+            { status: 200 }
+          )
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify({ photoUrl: null }), { status: 200 }));
+    });
+
+    render(<ThankYouMessages />);
+
+    const senderLinks = await screen.findAllByRole("link", { name: "青木 大隼" });
+    const receiverLinks = screen.getAllByRole("link", { name: "大村 悠太" });
+    // PC表示とスマホ表示の両方に描画される
+    expect(senderLinks.length).toBeGreaterThan(0);
+    expect(receiverLinks.length).toBeGreaterThan(0);
+    for (const link of senderLinks) {
+      expect(link.getAttribute("href")).toBe(`/employees/${senderId}`);
+    }
+    for (const link of receiverLinks) {
+      expect(link.getAttribute("href")).toBe(`/employees/${receiverId}`);
+    }
+    // 本文はリンクにしない
+    for (const text of screen.getAllByText("ありがとうございました")) {
+      expect(text.closest("a")).toBeNull();
+    }
+  });
 });

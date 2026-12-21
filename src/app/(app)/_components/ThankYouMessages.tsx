@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getEmployee, getLatestMessages } from "@/lib/api";
 import type { ThankYouMessage } from "@/lib/types";
@@ -11,6 +12,8 @@ import { cn } from "@/lib/utils";
  * PC: 最新5件を横並びのセルで表示。スマホ: 1件ずつ横にスライドで切り替え + ドットインジケータ。
  * 仕様書どおりフェードインのマイクロアニメーションを伴って表示する。
  * 送信者の顔写真を表示し、枠に収まらない長い本文は横に流す。
+ * 送った人（写真・名前）と受け取った人の名前は、その人の社員詳細へのリンクにする。
+ * 本文はリンクにしない（どちらの人へ行くか分からなくなり、スマホではスワイプ中の誤タップも起きるため）。
  */
 /** 表示件数（仕様書 5.2: 最新5件） */
 const MAX_MESSAGES = 5;
@@ -153,16 +156,26 @@ function MessageCell({
 }) {
   return (
     <>
-      <div className="flex shrink-0 items-center gap-2">
+      {/* 写真と名前をまとめて1つのリンクにし、小さい文字でも押しやすくする */}
+      <Link
+        href={`/employees/${message.senderId}`}
+        className="group flex shrink-0 items-center gap-2 rounded-[5px]"
+      >
         {/* 幅の狭いPC（xl未満）ではセルが窮屈になるため写真を省略し、名前と本文を優先する */}
         <SenderPhoto src={photoUrl} className="hidden max-lg:block xl:block" />
-        <span className="block max-w-[5.5em] truncate text-[10px]" title={message.senderName}>
+        <span
+          className="block max-w-[5.5em] truncate text-[10px] group-hover:underline"
+          title={message.senderName}
+        >
           {message.senderName}
         </span>
-      </div>
+      </Link>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[10px]" title={`${message.receiverName}へ`}>
-          {message.receiverName}へ
+          <Link href={`/employees/${message.receiverId}`} className="hover:underline">
+            {message.receiverName}
+          </Link>
+          へ
         </p>
         <MarqueeText text={message.content} className="text-[8px] text-muted-foreground" />
       </div>
